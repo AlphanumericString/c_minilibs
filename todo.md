@@ -31,8 +31,7 @@ general todo for the project
   - [:] add resources for new modules
   - [:] resources on current modules - read for ideas on what to add/do
 - [~] polish current module docs
-  - [>] ill
-  - [ ] rb
+  - [>] rb
   - [ ] tls
   - [ ] tpm
 - [:] real-project examples
@@ -82,26 +81,10 @@ general todo for the project
 - [:] conversions between `lruc` and `lrutc` (`lruc_convert` like `dsu_convert`), dedicated session
 
 ### rb
-- [x] magic rb
-  - [x] memory mapping magic
-  - [x] replace math
-- [x] iterator (take example on `da`)
-  - [x] `_iter`
-  - [x] `_iter_rev`
-  - [x] `_iter_range`
-  - [x] `_advance_it` / `_recede_it`
-- [~] new functions (parity with the `da` module) [warning: skip in-place array-modifying functions such as filter; we don't want to touch the insertion head nor the output head.]
-  - [x] fold (don't discard the rb)
-  - [x] reduce (don't discard the rb)
-  - [x] `rb_apply_it` / `rb_napply_it`
-  - [:] reverse traversal: `rb_apply_rev` / `rb_napply_rev`, `rb_fold_rev` / `rb_nfold_rev`
-  - [x] `rb_find_rev` (last match)
-  - [x] predicate helpers: `rb_count_if`, `rb_any`, `rb_all`, `rb_none`
-  - [x] snapshots/copies: `rb_to_array`, `rb_to_loc_array`, `rb_dup`
-  - [x] element access: `rb_front`, `rb_back`, `rb_peek_back`
+- [>] new functions (parity with the `da` module) [warning: skip in-place array-modifying functions such as filter; we don't want to touch the insertion head nor the output head.]
   - [ ] public `rb_is_valid`, in-place `rb_resize` / `rb_shrink`
-  - [:] `rb_grow_in_place` convenience (swap/free the new buffer internally)
-- [:] larger features
+  - [ ] `rb_grow_in_place` convenience (swap/free the new buffer internally)
+- [:] features
   - [ ] MPMC blocking push/pop with condition variables (the atomic build is currently SPSC lock-free)
   - [ ] eviction reporting from `rb_push` (overwrite is currently silent)
   - [:] `rb_rotate` and in-place logical reverse
