@@ -104,6 +104,7 @@ void  *rb_pop(t_cm_rb *rb, void *elem_out);
 void  *rb_npop(t_cm_rb *rb, size_t n, void *elem_out);
 void  *rb_peek(t_cm_rb rb, void *elem_out);
 void  *rb_npeek(t_cm_rb rb, size_t n, void *elem_out);
+void  *rb_peek_back(const t_cm_rb *rb, void *elem_out);
 void   rb_push(t_cm_rb *rb, const void *data);
 void   rb_npush(t_cm_rb *rb, const void *data, size_t nb_elem);
 bool   rb_push_safe(t_cm_rb *rb, const void *data);
@@ -126,6 +127,8 @@ bool  rb_filter(t_cm_rb *rb, t_cm_callback cb, const void *arg,
                 void (*destroyer)(void *elem));
 void *rb_at(t_cm_rb rb, size_t idx);
 void *rb_nat(t_cm_rb rb, size_t idx, size_t n, void *buff);
+void *rb_front(const t_cm_rb *rb);
+void *rb_back(const t_cm_rb *rb);
 void *rb_get(const t_cm_rb *rb, t_cm_comparator comp, const void *arg,
              void *buffer);
 void *rb_nget(const t_cm_rb *rb, size_t n, t_cm_comparator comp,
@@ -133,8 +136,16 @@ void *rb_nget(const t_cm_rb *rb, size_t n, t_cm_comparator comp,
 void *rb_getn(const t_cm_rb *rb, size_t n, t_cm_comparator comp,
               const void *arg, void *buffer);
 void *rb_find(const t_cm_rb *rb, t_cm_comparator c, const void *a);
-bool  rb_map(const t_cm_rb *rb, t_cm_duplicator dup, void **out_buff);
+void *rb_find_rev(const t_cm_rb *rb, t_cm_comparator c, const void *a);
+size_t rb_count_if(const t_cm_rb *rb, t_cm_callback cb, const void *arg);
+bool   rb_any(const t_cm_rb *rb, t_cm_callback cb, const void *arg);
+bool   rb_all(const t_cm_rb *rb, t_cm_callback cb, const void *arg);
+bool   rb_none(const t_cm_rb *rb, t_cm_callback cb, const void *arg);
+bool   rb_map(const t_cm_rb *rb, t_cm_duplicator dup, void **out_buff);
 bool rb_nmap(const t_cm_rb *rb, size_t n, t_cm_duplicator dup, void **out_buff);
+void    *rb_to_array(const t_cm_rb *rb);
+void    *rb_to_loc_array(const t_cm_rb *rb, void *arr);
+t_cm_rb *rb_dup(const t_cm_rb *src);
 t_cm_rb *rb_grow(const t_cm_rb *rb, size_t nb_elem_added);
 
 #ifdef C_MINI__RB_INTERNAL

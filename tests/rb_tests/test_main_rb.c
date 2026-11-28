@@ -68,16 +68,32 @@ NO_COV int main(void) {
 	CM_LOG(C_MINI__LEVEL_ALWAYS, "Access", )
 	test_cm_rb_at();
 	test_cm_rb_nat();
+	test_cm_rb_front();
+	test_cm_rb_back();
+	test_cm_rb_peek_back();
 	test_cm_rb_get();
 	test_cm_rb_nget();
 	test_cm_rb_getn();
 	CM_LOG(C_MINI__LEVEL_ALWAYS, "", )
 	CM_LOG(C_MINI__LEVEL_ALWAYS, "Find", )
 	test_cm_rb_find();
+	test_cm_rb_find_rev();
+	CM_LOG(C_MINI__LEVEL_ALWAYS, "", )
+	CM_LOG(C_MINI__LEVEL_ALWAYS, "Predicates", )
+	test_cm_rb_count_if();
+	test_cm_rb_any();
+	test_cm_rb_all();
+	test_cm_rb_none();
+	test_cm_rb_predicates_mutation();
 	CM_LOG(C_MINI__LEVEL_ALWAYS, "", )
 	CM_LOG(C_MINI__LEVEL_ALWAYS, "Map", )
 	test_cm_rb_map();
 	test_cm_rb_nmap();
+	CM_LOG(C_MINI__LEVEL_ALWAYS, "", )
+	CM_LOG(C_MINI__LEVEL_ALWAYS, "Copy", )
+	test_cm_rb_to_array();
+	test_cm_rb_to_loc_array();
+	test_cm_rb_dup();
 	CM_LOG(C_MINI__LEVEL_ALWAYS, "", )
 	CM_LOG(C_MINI__LEVEL_ALWAYS, "Grow", )
 	test_cm_rb_grow();

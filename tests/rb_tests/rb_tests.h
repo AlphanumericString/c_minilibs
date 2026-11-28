@@ -37,6 +37,7 @@ typedef struct s_rb_it_ctx {
 bool  cb_true(void *elem, void *arg);
 bool  cb_false(void *elem, void *arg);
 bool  cb_add_one(void *elem, void *arg);
+bool  cb_gt(void *elem, void *arg);
 bool  cb_dump_int(void *elem, void *arg);
 bool  cb_it_collect(void *elem, void *arg, size_t pos, bool last);
 bool  cb_it_stop(void *elem, void *arg, size_t pos, bool last);
@@ -97,12 +98,25 @@ void test_cm_rb_filter(void);
 
 void test_cm_rb_at(void);
 void test_cm_rb_nat(void);
+void test_cm_rb_front(void);
+void test_cm_rb_back(void);
+void test_cm_rb_peek_back(void);
 
 void test_cm_rb_get(void);
 void test_cm_rb_nget(void);
 void test_cm_rb_getn(void);
 
 void test_cm_rb_find(void);
+void test_cm_rb_find_rev(void);
+void test_cm_rb_count_if(void);
+void test_cm_rb_any(void);
+void test_cm_rb_all(void);
+void test_cm_rb_none(void);
+void test_cm_rb_predicates_mutation(void);
+
+void test_cm_rb_to_array(void);
+void test_cm_rb_to_loc_array(void);
+void test_cm_rb_dup(void);
 
 void test_cm_rb_map(void);
 void test_cm_rb_nmap(void);

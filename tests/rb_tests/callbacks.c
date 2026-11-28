@@ -26,6 +26,10 @@ NO_COV bool cb_add_one(void *elem, void *arg) {
 	return true;
 }
 
+NO_COV bool cb_gt(void *elem, void *arg) {
+	return (*(int *)elem > *(int *)arg);
+}
+
 NO_COV bool cb_it_collect(void *elem, void *arg, size_t pos, bool last) {
 	t_rb_it_ctx *ctx = arg;
 

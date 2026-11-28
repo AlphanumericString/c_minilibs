@@ -60,6 +60,7 @@ general todo for the project
 
 ### da
 - [:] small-buffer optimization tests/benchmarks, since it changes the allocation paths.
+- [ ] to_array: null instead of malloc(0)
 
 ### dsu
 - [:] cdsu reserve / up-front growth equivalent (no logs)
@@ -94,10 +95,10 @@ general todo for the project
   - [x] reduce (don't discard the rb)
   - [x] `rb_apply_it` / `rb_napply_it`
   - [:] reverse traversal: `rb_apply_rev` / `rb_napply_rev`, `rb_fold_rev` / `rb_nfold_rev`
-  - [ ] `rb_find_rev` (last match)
-  - [ ] predicate helpers: `rb_count_if`, `rb_any`, `rb_all`, `rb_none`
-  - [ ] snapshots/copies: `rb_to_array`, `rb_to_loc_array`, `rb_dup` / `rb_clone`
-  - [ ] element access: `rb_front`, `rb_back`, `rb_peek_back`
+  - [x] `rb_find_rev` (last match)
+  - [x] predicate helpers: `rb_count_if`, `rb_any`, `rb_all`, `rb_none`
+  - [x] snapshots/copies: `rb_to_array`, `rb_to_loc_array`, `rb_dup`
+  - [x] element access: `rb_front`, `rb_back`, `rb_peek_back`
   - [ ] public `rb_is_valid`, in-place `rb_resize` / `rb_shrink`
   - [:] `rb_grow_in_place` convenience (swap/free the new buffer internally)
 - [:] larger features

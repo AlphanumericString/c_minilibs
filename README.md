@@ -203,7 +203,18 @@ and removing the current element stops the fold early. This is not a snapshot:
 inserted or removed elements change which elements are folded, so treat the
 buffer as read-only for a stable result. Every iterator step is re-anchored
 against the current output head, so a mid-walk head move is handled instead of
-dangling the iterator.
+dangling the iterator. `rb_find_rev` returns the last comparator match, while
+`rb_count_if` / `rb_any` / `rb_all` / `rb_none` run a predicate over the live
+elements (an empty buffer is not `any`, and is vacuously `all` and `none`).
+Like fold, the predicates walk through `rb_iter`: the element count is captured
+on entry, so elements pushed by the callback are not visited, and a callback
+that removes the current element stops the walk. `rb_all` / `rb_none` return
+false when that early stop leaves the captured range unchecked.
+`rb_front` / `rb_back` / `rb_peek_back` expose the two ends, and `rb_to_array` /
+`rb_to_loc_array` copy the live elements out in FIFO order; `rb_to_array`
+returns NULL when the buffer is empty. `rb_dup` deep-copies a buffer, preserving
+its capacity and backing strategy while normalizing the copy to start at index
+0.
 **Skill:** virtual memory aliasing, modular index arithmetic, wrap-around edge
 cases, and an introduction to atomics and lock-free reasoning.
 **Complexity:** push/pop/peek/at O(1); iterators O(1) per step; npush/npop O(1)
