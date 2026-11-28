@@ -47,6 +47,11 @@ NO_COV bool cb_it_stop(void *elem, void *arg, size_t pos, bool last) {
 	return (ctx->count < ctx->stop_at);
 }
 
+NO_COV void *cb_merger(void *elem, void *arg) {
+	*(int *)arg += *(int *)elem;
+	return (arg);
+}
+
 NO_COV int cb_cmp(const void *a, const void *b) {
 	return *(int *)a - *(int *)b;
 }

@@ -110,6 +110,12 @@ bool   rb_push_safe(t_cm_rb *rb, const void *data);
 bool   rb_npush_safe(t_cm_rb *rb, const void *data, size_t nb_elem);
 bool   rb_apply(const t_cm_rb *rb, t_cm_callback cb, const void *arg);
 bool  rb_napply(const t_cm_rb *rb, size_t n, t_cm_callback cb, const void *arg);
+bool  rb_apply_it(const t_cm_rb *rb, t_cm_callback_it cb, void *arg);
+bool  rb_napply_it(const t_cm_rb *rb, size_t n, t_cm_callback_it cb, void *arg);
+void *rb_fold(const t_cm_rb *rb, t_cm_merger m, void *start);
+void *rb_nfold(const t_cm_rb *rb, size_t n, t_cm_merger m, void *start);
+void *rb_reduce(const t_cm_rb *rb, t_cm_merger m);
+void *rb_nreduce(const t_cm_rb *rb, size_t n, t_cm_merger m);
 bool  rb_iter(const t_cm_rb *rb, size_t start, size_t last, void **it_val);
 bool  rb_iter_rev(const t_cm_rb *rb, size_t start, size_t last, void **it_val);
 bool  rb_iter_range(const t_cm_rb *rb, size_t start, size_t last,

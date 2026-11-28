@@ -40,6 +40,7 @@ bool  cb_add_one(void *elem, void *arg);
 bool  cb_dump_int(void *elem, void *arg);
 bool  cb_it_collect(void *elem, void *arg, size_t pos, bool last);
 bool  cb_it_stop(void *elem, void *arg, size_t pos, bool last);
+void *cb_merger(void *elem, void *arg);
 int   cb_cmp(const void *a, const void *b);
 void *cb_dup(const void *elem);
 void *cb_dup_fail3(const void *elem);
@@ -75,6 +76,14 @@ void test_cm_rb_npush_safe(void);
 
 void test_cm_rb_apply(void);
 void test_cm_rb_naplly(void);
+void test_cm_rb_apply_it(void);
+void test_cm_rb_napply_it(void);
+
+void test_cm_rb_fold(void);
+void test_cm_rb_fold_mutation(void);
+void test_cm_rb_nfold(void);
+void test_cm_rb_reduce(void);
+void test_cm_rb_nreduce(void);
 
 void test_cm_rb_iter(void);
 void test_cm_rb_iter_rev(void);

@@ -43,6 +43,15 @@ NO_COV int main(void) {
 	CM_LOG(C_MINI__LEVEL_ALWAYS, "Foreach", )
 	test_cm_rb_apply();
 	test_cm_rb_naplly();
+	test_cm_rb_apply_it();
+	test_cm_rb_napply_it();
+	CM_LOG(C_MINI__LEVEL_ALWAYS, "", )
+	CM_LOG(C_MINI__LEVEL_ALWAYS, "Fold", )
+	test_cm_rb_fold();
+	test_cm_rb_fold_mutation();
+	test_cm_rb_nfold();
+	test_cm_rb_reduce();
+	test_cm_rb_nreduce();
 	CM_LOG(C_MINI__LEVEL_ALWAYS, "", )
 	CM_LOG(C_MINI__LEVEL_ALWAYS, "Iter", )
 	test_cm_rb_iter();

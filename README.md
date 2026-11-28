@@ -193,13 +193,22 @@ buffer uses. `rb_from_array` wraps a caller-provided (and owned) array and
 keeps the two-chunks copy paths. `rb_iter` / `rb_iter_rev` walk the live
 elements from oldest to newest (and back) without unwrapping the storage;
 `rb_advance_it` / `rb_recede_it` are the stateless single-step variants, and
-`rb_iter_range` visits a positional range with a callback. Every step is
-re-anchored against the current output head, so a mid-walk head move is handled
-instead of dangling the iterator.
+`rb_iter_range` visits a positional range with a callback. `rb_apply_it` /
+`rb_napply_it` are the positional-callback variants of `rb_apply`. `rb_fold` /
+`rb_nfold` fold the live elements into a caller-provided accumulator, while
+`rb_reduce` / `rb_nreduce` allocate a zero-initialized accumulator and return
+it to the caller. Fold and reduce walk through `rb_iter`, so a merger that
+structurally modifies the buffer is re-anchored instead of reading stale slots,
+and removing the current element stops the fold early. This is not a snapshot:
+inserted or removed elements change which elements are folded, so treat the
+buffer as read-only for a stable result. Every iterator step is re-anchored
+against the current output head, so a mid-walk head move is handled instead of
+dangling the iterator.
 **Skill:** virtual memory aliasing, modular index arithmetic, wrap-around edge
 cases, and an introduction to atomics and lock-free reasoning.
 **Complexity:** push/pop/peek/at O(1); iterators O(1) per step; npush/npop O(1)
-bulk copies; apply/map/filter O(n); grow O(n) (single copy + new mapping).
+bulk copies; apply/map/filter/fold/reduce O(n); grow O(n) (single copy + new
+mapping).
 Atomics build is lock-free SPSC.
 
 ### `sptr` — Smart Pointers

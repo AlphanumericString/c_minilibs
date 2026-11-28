@@ -89,10 +89,22 @@ general todo for the project
   - [x] `_iter_rev`
   - [x] `_iter_range`
   - [x] `_advance_it` / `_recede_it`
-- [ ] new functions (parity with the `da` module) [warning: skip in-place array-modifying functions such as filter; we don't want to touch the insertion head nor the output head.]
-  - [ ] fold (don't discard the rb)
-  - [ ] reduce (don't discard the rb)
-  - [ ] others
+- [~] new functions (parity with the `da` module) [warning: skip in-place array-modifying functions such as filter; we don't want to touch the insertion head nor the output head.]
+  - [x] fold (don't discard the rb)
+  - [x] reduce (don't discard the rb)
+  - [x] `rb_apply_it` / `rb_napply_it`
+  - [:] reverse traversal: `rb_apply_rev` / `rb_napply_rev`, `rb_fold_rev` / `rb_nfold_rev`
+  - [ ] `rb_find_rev` (last match)
+  - [ ] predicate helpers: `rb_count_if`, `rb_any`, `rb_all`, `rb_none`
+  - [ ] snapshots/copies: `rb_to_array`, `rb_to_loc_array`, `rb_dup` / `rb_clone`
+  - [ ] element access: `rb_front`, `rb_back`, `rb_peek_back`
+  - [ ] public `rb_is_valid`, in-place `rb_resize` / `rb_shrink`
+  - [:] `rb_grow_in_place` convenience (swap/free the new buffer internally)
+- [:] larger features
+  - [ ] MPMC blocking push/pop with condition variables (the atomic build is currently SPSC lock-free)
+  - [ ] eviction reporting from `rb_push` (overwrite is currently silent)
+  - [:] `rb_rotate` and in-place logical reverse
+  - [:] optional scatter/gather helpers for multi-buffer push/pop
 
 ### sptr
 - [ ] package `_Generic` in `#ifdef` blocks and check compile ok for older C versions.
