@@ -81,14 +81,8 @@ general todo for the project
 - [:] conversions between `lruc` and `lrutc` (`lruc_convert` like `dsu_convert`), dedicated session
 
 ### rb
-- [>] new functions (parity with the `da` module) [warning: skip in-place array-modifying functions such as filter; we don't want to touch the insertion head nor the output head.]
-  - [x] public `rb_is_valid`, in-place `rb_resize` / `rb_shrink` / `rb_shrink_min`
-  - [x] `rb_grow_in_place` convenience (swap/free the new buffer internally)
-- [:] features
-  - [x] MPMC blocking push/pop with condition variables (`C_MINI__RB_THREADED` build)
-  - [x] eviction reporting from `rb_push` / `rb_npush` (optional `out_count`)
-  - [x] optional `rb_lock` / `rb_unlock` helpers to guard the quiescent-only structural mutations (`rb_resize`, `rb_shrink*`, `rb_grow_in_place`) in atomic builds
-  - [:] `rb_rotate` and in-place logical reverse
+- [ ] features
+  - [>] `rb_rotate` and in-place logical reverse
   - [:] optional scatter/gather helpers for multi-buffer push/pop
 
 ### sptr
