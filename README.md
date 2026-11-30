@@ -225,13 +225,17 @@ false when that early stop leaves the captured range unchecked.
 `rb_to_loc_array` copy the live elements out in FIFO order; `rb_to_array`
 returns NULL when the buffer is empty. `rb_dup` deep-copies a buffer, preserving
 its capacity and backing strategy while normalizing the copy to start at index
-0. `rb_is_valid` checks that the array, element size, capacity, heads and live
-count are consistent. The in-place capacity operations are `rb_grow_in_place`
-(which swaps in a new buffer and releases the old one internally), `rb_resize`
-(which changes the live element count, zero-filling or repeating a fill value
-when growing and keeping the youngest elements when shrinking), and
-`rb_shrink` / `rb_shrink_min` (which fit the capacity to the live elements, or
-to the live elements plus a headroom). A mirrored buffer stays mirrored and
+0. `rb_rotate` / `rb_rotate_right` rotate the live elements left or right by a
+number of positions taken modulo the live count, and `rb_reverse` reverses them
+in place; all three keep the heads and the live count unchanged, need no
+allocation, and are quiescent-only or must run under `rb_lock` in the threaded
+build. `rb_is_valid` checks that the array, element size, capacity, heads and
+live count are consistent. The in-place capacity operations are
+`rb_grow_in_place` (which swaps in a new buffer and releases the old one
+internally), `rb_resize` (which changes the live element count, zero-filling or
+repeating a fill value when growing and keeping the youngest elements when
+shrinking), and `rb_shrink` / `rb_shrink_min` (which fit the capacity to the
+live elements, or to the live elements plus a headroom). A mirrored buffer stays mirrored and
 page rounded through a shrink; a plain buffer gets an exact capacity. The push
 family returns a success boolean and reports overwritten elements through an
 optional `out_count`: the count includes both live elements evicted from the
@@ -242,9 +246,10 @@ while the buffer is quiescent; in the threaded build they must be wrapped in
 **Skill:** virtual memory aliasing, modular index arithmetic, wrap-around edge
 cases, mutex/condition-variable producer–consumer coordination, and atomics.
 **Complexity:** push/pop/peek/at O(1); iterators O(1) per step; npush/npop O(1)
-bulk copies; apply/map/filter/fold/reduce O(n); grow/resize/shrink O(n) (single
-copy + new mapping). The threaded build serializes queue operations under the
-buffer mutex; blocking wait time is excluded from the operation cost.
+bulk copies; apply/map/filter/fold/reduce/rotate/reverse O(n); grow/resize/
+shrink O(n) (single copy + new mapping). The threaded build serializes queue
+operations under the buffer mutex; blocking wait time is excluded from the
+operation cost.
 
 ### `sptr` — Smart Pointers
 Reference-counted pointer types in the spirit of C++ (`uniq`, `owned`,

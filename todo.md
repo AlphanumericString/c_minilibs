@@ -81,9 +81,7 @@ general todo for the project
 - [:] conversions between `lruc` and `lrutc` (`lruc_convert` like `dsu_convert`), dedicated session
 
 ### rb
-- [ ] features
-  - [>] `rb_rotate` and in-place logical reverse
-  - [:] optional scatter/gather helpers for multi-buffer push/pop
+- [:] scatter/gather helpers for multi-buffer push/pop
 
 ### sptr
 - [ ] package `_Generic` in `#ifdef` blocks and check compile ok for older C versions.

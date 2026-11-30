@@ -118,6 +118,11 @@ int main(void) {
 		printf(" %d", *(int *)it);
 	printf("\n");
 
+	printf("rotate left 2: %s\n", rb_rotate(&rb, 2) ? "ok" : "no");
+	dump(&rb, "after rotate(2)");
+	printf("reverse: %s\n", rb_reverse(&rb) ? "ok" : "no");
+	dump(&rb, "after reverse");
+
 	rb_destroy(&rb);
 	return (0);
 }

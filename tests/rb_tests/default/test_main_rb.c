@@ -69,6 +69,11 @@ NO_COV int main(void) {
 	CM_LOG(C_MINI__LEVEL_ALWAYS, "Filter", )
 	test_cm_rb_filter();
 	CM_LOG(C_MINI__LEVEL_ALWAYS, "", )
+	CM_LOG(C_MINI__LEVEL_ALWAYS, "Reorder", )
+	test_cm_rb_rotate();
+	test_cm_rb_rotate_right();
+	test_cm_rb_reverse();
+	CM_LOG(C_MINI__LEVEL_ALWAYS, "", )
 	CM_LOG(C_MINI__LEVEL_ALWAYS, "Access", )
 	test_cm_rb_at();
 	test_cm_rb_nat();

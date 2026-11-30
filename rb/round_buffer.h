@@ -170,9 +170,9 @@ bool  rb_drop(t_cm_rb *rb, size_t n);
  *
  * Concurrently safe: the push/pop family (including the blocking variants),
  * rb_drop, rb_clr, the state getters and rb_is_valid. Quiescent-only, or under
- * rb_lock: direct pointer access, iterators, callback algorithms, snapshot /
- * duplicate helpers and the structural capacity operations. rb_destroy and
- * rb_free require quiescence.
+ * rb_lock: direct pointer access, iterators, callback algorithms, reordering
+ * helpers, snapshot / duplicate helpers and the structural capacity operations.
+ * rb_destroy and rb_free require quiescence.
  * @{
 **/
 /**
@@ -277,6 +277,19 @@ bool rb_map(const t_cm_rb *rb, t_cm_duplicator dup, void **out_buff);
 bool rb_nmap(const t_cm_rb *rb, size_t n, t_cm_duplicator dup, void **out_buff);
 bool rb_filter(t_cm_rb *rb, t_cm_callback cb, const void *arg,
                void (*destroyer)(void *elem));
+/** @} **/
+
+/**
+ * \name Reordering
+ * Rotate the live elements left or right by n positions, or reverse them in
+ * place. The output and input heads and the live count are unchanged; only the
+ * payload order changes. These are quiescent-only, or must run under rb_lock in
+ * the threaded build.
+ * @{
+**/
+bool rb_rotate(const t_cm_rb *rb, size_t n);
+bool rb_rotate_right(const t_cm_rb *rb, size_t n);
+bool rb_reverse(const t_cm_rb *rb);
 /** @} **/
 
 /**

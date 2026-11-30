@@ -100,6 +100,10 @@ void test_cm_rb_iter_shift(void);
 
 void test_cm_rb_filter(void);
 
+void test_cm_rb_rotate(void);
+void test_cm_rb_rotate_right(void);
+void test_cm_rb_reverse(void);
+
 void test_cm_rb_at(void);
 void test_cm_rb_nat(void);
 void test_cm_rb_front(void);
