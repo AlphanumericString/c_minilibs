@@ -17,6 +17,13 @@ name=${1:?missing module name}
 makefile=${2:-}
 
 rm -rf -- "$name" "tests/${name}_tests" "examples/${name}" "single/${name}.h"
+rm -rf -- "build/$name" "build/tests/$name" "build/tests/${name}_tests" \
+	"build/mt/$name" "build/mt/tests/${name}_tests" \
+	"build/vg/$name" "build/vg/tests/${name}_tests" \
+	"build/vg/mt/$name" "build/vg/mt/tests/${name}_tests"
+rm -f -- "test_${name}.out" "test_${name}_mt.out" \
+	"test_${name}.vg.out" "test_${name}_mt.vg.out" \
+	"build/test_${name}.profraw" "build/test_${name}_mt.profraw"
 
 if [ -n "$makefile" ] && [ -f "$makefile" ]; then
 	NAME="$name" perl -i -pe '
@@ -25,6 +32,15 @@ if [ -n "$makefile" ] && [ -f "$makefile" ]; then
 			my %seen;
 			my @mods = grep { $_ ne $ENV{NAME} && !$seen{$_}++ } split /\s+/, $rest;
 			$_ = "$head@mods\n";
+		}
+		if (/^((?:override[ \t]+)?MT_MODULES[ \t]*(?:\?=|:=|=)[ \t]*)(.*)$/) {
+			my ($head, $rest) = ($1, $2);
+			my %seen;
+			my @mods = grep { $_ ne $ENV{NAME} && !$seen{$_}++ } split /\s+/, $rest;
+			$_ = "$head@mods\n";
+		}
+		if (/^\s*(?:override[ \t]+)?MT_DEFS_\Q$ENV{NAME}\E\s*(?::=|\?=|=)/) {
+			$_ = "";
 		}
 	' "$makefile"
 fi

@@ -13,7 +13,7 @@ NO_COV void test_cm_rb_get(void) {
 	const int target_not_in_set = 99;
 
 	rb_init(&rb, sizeof(int));
-	rb_npush(&rb, arr, 4);
+	rb_npush(&rb, arr, 4, NULL);
 
 	assert(rb_get(&rb, cb_cmp, &target, &out) != NULL);
 	assert(out == 3);
@@ -42,7 +42,7 @@ NO_COV void test_cm_rb_nget(void) {
 	assert(arr != NULL && out != NULL);
 	for (size_t i = 0; i < cap; i++)
 		arr[i] = (int)i + 1;
-	rb_npush(&rb, arr, cap);
+	rb_npush(&rb, arr, cap, NULL);
 
 	target = 2;
 	assert(rb_nget(&rb, 2, cb_cmp, &target, out) != NULL);

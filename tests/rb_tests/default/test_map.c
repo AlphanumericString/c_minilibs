@@ -9,7 +9,7 @@ NO_COV void test_cm_rb_map(void) {
 	int    *out[3] = {0};
 
 	rb_init(&rb, sizeof(int));
-	rb_npush(&rb, arr, 3);
+	rb_npush(&rb, arr, 3, NULL);
 
 	assert(rb_map(&rb, cb_dup, (void **)out) == true);
 
@@ -31,7 +31,7 @@ NO_COV void test_cm_rb_nmap(void) {
 	int    *out[4] = {0};
 
 	rb_init(&rb, sizeof(int));
-	rb_npush(&rb, arr, 4);
+	rb_npush(&rb, arr, 4, NULL);
 
 	assert(rb_nmap(&rb, 2, cb_dup, (void **)out) == true);
 	assert(out[0] != NULL && out[1] != NULL);

@@ -16,7 +16,7 @@ NO_COV void test_cm_rb_filter(void) {
 	int     arr[4] = {1, 2, 3, 4};
 
 	rb_init(&rb, sizeof(int));
-	rb_npush(&rb, arr, 4);
+	rb_npush(&rb, arr, 4, NULL);
 
 	assert(rb_size(rb) == 4);
 	assert(rb_filter(&rb, cb_is_even, NULL, cb_destroy) == true);
@@ -26,7 +26,7 @@ NO_COV void test_cm_rb_filter(void) {
 	assert(*(int *)rb_at(rb, 1) == 4);
 
 	rb_clr(&rb);
-	rb_npush(&rb, arr, 4);
+	rb_npush(&rb, arr, 4, NULL);
 
 	// check other filter + null destroyer doesnt brick funct
 	assert(rb_size(rb) == 4);

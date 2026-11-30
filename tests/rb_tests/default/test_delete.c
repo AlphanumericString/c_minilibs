@@ -56,7 +56,7 @@ NO_COV void test_cm_rb_clr(void) {
 	int     val = 42;
 
 	rb_init(&rb, sizeof(int));
-	rb_push(&rb, &val);
+	rb_push(&rb, &val, NULL);
 
 	rb_clr(&rb);
 	assert(rb_empty(rb) == true);

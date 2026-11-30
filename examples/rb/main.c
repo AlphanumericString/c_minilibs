@@ -47,18 +47,18 @@ int main(void) {
 	printf("magic=%s cap=%zu\n", rb_is_magic(rb) ? "yes" : "no", cap);
 
 	for (v = 1; v <= 3; v++)
-		rb_push(&rb, &v);
+		rb_push(&rb, &v, NULL);
 	dump(&rb, "after 3 pushes");
 
 	// fill up to the window edge, then a bit more to wrap around
 	for (v = 4; v <= (int)cap + 2; v++)
-		rb_push(&rb, &v);
+		rb_push(&rb, &v, NULL);
 	dump(&rb, "after wrap-around");
 
 	// a wrapped window can be filled with a single bulk copy
 	rb_clr(&rb);
 	int seed[] = {1, 2, 3, 4, 5, 6};
-	rb_npush(&rb, seed, sizeof(seed) / sizeof(seed[0]));
+	rb_npush(&rb, seed, sizeof(seed) / sizeof(seed[0]), NULL);
 	dump(&rb, "after npush(6)");
 
 	printf("dropped oldest 1: %s\n", rb_drop(&rb, 1) ? "yes" : "no");
@@ -82,7 +82,7 @@ int main(void) {
 	memcpy(raw, small_vals, sizeof(small_vals));
 	rb_from_array(&small, raw, 4, sizeof(int));
 	for (size_t i = 0; i < rb_capacity(small); i++)
-		rb_push(&small, &small_vals[i]);
+		rb_push(&small, &small_vals[i], NULL);
 	printf("from_array: magic=%s cap=%zu push_safe while full: %s\n",
 	       rb_is_magic(small) ? "yes" : "no", rb_capacity(small),
 	       rb_push_safe(&small, &popped) ? "ok" : "rejected");
@@ -107,13 +107,21 @@ int main(void) {
 		printf("\n");
 	}
 
-	// growing always yields a conforming (magic when available) buffer
-	t_cm_rb *bigger = rb_grow(&rb, 4);
-	rb_destroy(&rb);
-	rb = *bigger;
-	free(bigger);
+	// growing in place keeps the same handle and releases the old storage
+	rb_grow_in_place(&rb, 4);
 	printf("after grow: cap=%zu magic=%s\n", rb_capacity(rb),
 	       rb_is_magic(rb) ? "yes" : "no");
+
+	void *it = NULL;
+	printf("iter oldest to newest:");
+	while (rb_iter(&rb, 0, (size_t)-1, &it))
+		printf(" %d", *(int *)it);
+	printf("\n");
+
+	printf("rotate left 2: %s\n", rb_rotate(&rb, 2) ? "ok" : "no");
+	dump(&rb, "after rotate(2)");
+	printf("reverse: %s\n", rb_reverse(&rb) ? "ok" : "no");
+	dump(&rb, "after reverse");
 
 	rb_destroy(&rb);
 	return (0);

@@ -33,7 +33,11 @@ make single_file MODULE=<module>   # amalgamate one module into single/da.h
 
 Targets are module-aware through `MODULE=<name>` (or a space-separated list of
 modules); when omitted they run over every module. Debug logging is enabled
-with `DEBUG_LVL=<level>`.
+with `DEBUG_LVL=<level>`. `CM_THREADED=1` enables the threaded build for the
+selected modules (currently `rb`, adding the optional `C_MINI__RB_THREADED`
+mutex/condition-variable support), and `MT_MODULES=<modules>` (default `rb`)
+selects which modules get an extra `_mt` test binary; the threaded tests are
+merged into the normal coverage report.
 
 **Skills:** writing a non-trivial Makefile (metaprogramming the module build
 from a template, per-module object trees and dependency files), driving the
@@ -182,20 +186,70 @@ or negative-cache lookups where stale data must not be served.
 
 
 ### `rb` — Round (Ring) Buffer
-A fixed-capacity FIFO spanning a wrap-around buffer, with an optional
-`stdatomic` build for lock-free single-producer / single-consumer use.
+A fixed-capacity FIFO spanning a wrap-around buffer. The default build is
+single-threaded; an optional `C_MINI__RB_THREADED` build adds a mutex and
+condition variables for multi-producer / multi-consumer use (compile and link
+with `-pthread`). In the threaded build, `rb_push_block` / `rb_pop_block` wait
+for space or data, the `_timed` variants take an absolute `CLOCK_MONOTONIC`
+deadline, and `rb_lock` / `rb_unlock` guard structural mutations and compound
+operations. The plain push/pop family also takes the mutex, so concurrent
+producers and consumers can use it; `rb_push` still overwrites the oldest
+element when full, while `rb_push_block` never overwrites.
 `rb_create` maps the storage twice back to back (a "magic" ring buffer), so
 wrapped reads and writes stay contiguous and bulk push/pop are single copies;
 the capacity is rounded up to a whole page to make the mirror possible.
 `rb_create_magic` / `rb_init_magic` / `rb_new_magic` fail instead of falling
 back when the mapping is unavailable, and `rb_is_magic` reports which backend a
 buffer uses. `rb_from_array` wraps a caller-provided (and owned) array and
-keeps the two-chunks copy paths.
+keeps the two-chunks copy paths. `rb_iter` / `rb_iter_rev` walk the live
+elements from oldest to newest (and back) without unwrapping the storage;
+`rb_advance_it` / `rb_recede_it` are the stateless single-step variants, and
+`rb_iter_range` visits a positional range with a callback. `rb_apply_it` /
+`rb_napply_it` are the positional-callback variants of `rb_apply`. `rb_fold` /
+`rb_nfold` fold the live elements into a caller-provided accumulator, while
+`rb_reduce` / `rb_nreduce` allocate a zero-initialized accumulator and return
+it to the caller. Fold and reduce walk through `rb_iter`, so a merger that
+structurally modifies the buffer is re-anchored instead of reading stale slots,
+and removing the current element stops the fold early. This is not a snapshot:
+inserted or removed elements change which elements are folded, so treat the
+buffer as read-only for a stable result. Every iterator step is re-anchored
+against the current output head, so a mid-walk head move is handled instead of
+dangling the iterator. `rb_find_rev` returns the last comparator match, while
+`rb_count_if` / `rb_any` / `rb_all` / `rb_none` run a predicate over the live
+elements (an empty buffer is not `any`, and is vacuously `all` and `none`).
+Like fold, the predicates walk through `rb_iter`: the element count is captured
+on entry, so elements pushed by the callback are not visited, and a callback
+that removes the current element stops the walk. `rb_all` / `rb_none` return
+false when that early stop leaves the captured range unchecked.
+`rb_front` / `rb_back` / `rb_peek_back` expose the two ends, and `rb_to_array` /
+`rb_to_loc_array` copy the live elements out in FIFO order; `rb_to_array`
+returns NULL when the buffer is empty. `rb_dup` deep-copies a buffer, preserving
+its capacity and backing strategy while normalizing the copy to start at index
+0. `rb_rotate` / `rb_rotate_right` rotate the live elements left or right by a
+number of positions taken modulo the live count, and `rb_reverse` reverses them
+in place; all three keep the heads and the live count unchanged, need no
+allocation, and are quiescent-only or must run under `rb_lock` in the threaded
+build. `rb_is_valid` checks that the array, element size, capacity, heads and
+live count are consistent. The in-place capacity operations are
+`rb_grow_in_place` (which swaps in a new buffer and releases the old one
+internally), `rb_resize` (which changes the live element count, zero-filling or
+repeating a fill value when growing and keeping the youngest elements when
+shrinking), and `rb_shrink` / `rb_shrink_min` (which fit the capacity to the
+live elements, or to the live elements plus a headroom). A mirrored buffer stays mirrored and
+page rounded through a shrink; a plain buffer gets an exact capacity. The push
+family returns a success boolean and reports overwritten elements through an
+optional `out_count`: the count includes both live elements evicted from the
+ring and incoming elements clipped because they did not fit. Resize, shrink and
+grow-in-place are structural mutations: in the default build they must only run
+while the buffer is quiescent; in the threaded build they must be wrapped in
+`rb_lock` / `rb_unlock` when another thread may access the buffer.
 **Skill:** virtual memory aliasing, modular index arithmetic, wrap-around edge
-cases, and an introduction to atomics and lock-free reasoning.
-**Complexity:** push/pop/peek/at O(1); npush/npop O(1) bulk copies; apply/map/
-filter O(n); grow O(n) (single copy + new mapping). Atomics build is lock-free
-SPSC.
+cases, mutex/condition-variable producer–consumer coordination, and atomics.
+**Complexity:** push/pop/peek/at O(1); iterators O(1) per step; npush/npop O(1)
+bulk copies; apply/map/filter/fold/reduce/rotate/reverse O(n); grow/resize/
+shrink O(n) (single copy + new mapping). The threaded build serializes queue
+operations under the buffer mutex; blocking wait time is excluded from the
+operation cost.
 
 ### `sptr` — Smart Pointers
 Reference-counted pointer types in the spirit of C++ (`uniq`, `owned`,

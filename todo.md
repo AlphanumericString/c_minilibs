@@ -12,10 +12,10 @@ general todo for the project
 ### Coverage
 - [:] multi-threaded tests (needs re-compilation for `#ifdef` branches)
   - [ ] sptr
-  - [ ] rb
+  - [x] rb
 - [:] da -> oscillation around boundary with `auto_shrink`
-- [:] restrict MT tests to specific modules
-- [:] add MT tests to coverage mapping
+- [x] restrict MT tests to specific modules
+- [x] add MT tests to coverage mapping
 
 ### Tooling / CI
 - [:] GitHub CI
@@ -31,8 +31,7 @@ general todo for the project
   - [:] add resources for new modules
   - [:] resources on current modules - read for ideas on what to add/do
 - [~] polish current module docs
-  - [>] ill
-  - [ ] rb
+  - [x] rb
   - [ ] tls
   - [ ] tpm
 - [:] real-project examples
@@ -60,6 +59,7 @@ general todo for the project
 
 ### da
 - [:] small-buffer optimization tests/benchmarks, since it changes the allocation paths.
+- [ ] to_array: null instead of malloc(0)
 
 ### dsu
 - [:] cdsu reserve / up-front growth equivalent (no logs)
@@ -81,18 +81,7 @@ general todo for the project
 - [:] conversions between `lruc` and `lrutc` (`lruc_convert` like `dsu_convert`), dedicated session
 
 ### rb
-- [x] magic rb
-  - [x] memory mapping magic
-  - [x] replace math
-- [ ] iterator (take example on `da`)
-  - [ ] `_iter`
-  - [ ] `_iter_rev`
-  - [ ] `_iter_range`
-  - [ ] `_advance_it` / `_recede_it`
-- [ ] new functions (parity with the `da` module) [warning: skip in-place array-modifying functions such as filter; we don't want to touch the insertion head nor the output head.]
-  - [ ] fold (don't discard the rb)
-  - [ ] reduce (don't discard the rb)
-  - [ ] others
+- [:] scatter/gather helpers for multi-buffer push/pop
 
 ### sptr
 - [ ] package `_Generic` in `#ifdef` blocks and check compile ok for older C versions.
