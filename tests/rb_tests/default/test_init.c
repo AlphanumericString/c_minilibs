@@ -130,6 +130,8 @@ NO_COV void test_cm_rb_from_array(void) {
 	assert(rb_from_array(&rb, NULL, 5, sizeof(int)) == NULL);
 	assert(rb_from_array(&rb, arr, 0, sizeof(int)) == NULL);
 	assert(rb_from_array(&rb, arr, 5, 0) == NULL);
+	rb.array = NULL; // caller-owned stack array: do not free it
+	rb_destroy(&rb);
 }
 
 NO_COV void test_cm_rb_from_array_owned(void) {
@@ -161,9 +163,14 @@ NO_COV void test_cm_rb_new(void) {
 	alloc_set_call_limit(0);
 	assert(rb_new(32) == NULL);
 
-	// only the struct is malloc'd, the array is mapped: one alloc is enough
+	// the struct and, in the threaded build, its sync block are malloc'd;
+	// the array itself is mapped
 	alloc_reset_counter();
+#ifdef C_MINI__RB_THREADED
+	alloc_set_call_limit(2);
+#else
 	alloc_set_call_limit(1);
+#endif
 	rb = rb_new(32);
 	assert(rb != NULL);
 	rb_free(&rb);
@@ -178,8 +185,8 @@ NO_COV void test_cm_rb_new(void) {
 	shm_open_set_call_limit(SIZE_MAX);
 	alloc_reset_counter();
 
-	// struct allocation fails, then struct succeeds but the backing fails:
-	// no leak in either case
+	// struct allocation fails, then the struct succeeds but a later allocation
+	// or mapping fails: no leak in either case
 	alloc_set_call_limit(0);
 	alloc_reset_counter();
 	assert(rb_new_magic(sizeof(int)) == NULL);

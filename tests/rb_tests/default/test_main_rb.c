@@ -42,6 +42,7 @@ NO_COV int main(void) {
 	test_cm_rb_npush_evict();
 	test_cm_rb_push_safe();
 	test_cm_rb_npush_safe();
+	test_cm_rb_lock_noop();
 	CM_LOG(C_MINI__LEVEL_ALWAYS, "", )
 	CM_LOG(C_MINI__LEVEL_ALWAYS, "Foreach", )
 	test_cm_rb_apply();
@@ -112,6 +113,15 @@ NO_COV int main(void) {
 	test_cm_rb_magic_bulk();
 	test_cm_rb_from_array_paths();
 	test_cm_rb_mirror_helpers();
+#ifdef C_MINI__RB_THREADED
+	CM_LOG(C_MINI__LEVEL_ALWAYS, "", )
+	CM_LOG(C_MINI__LEVEL_ALWAYS, "Blocking", )
+	test_cm_rb_block();
+	test_cm_rb_block_timed();
+	test_cm_rb_block_mpmc();
+	test_cm_rb_lock_helpers();
+	test_cm_rb_block_init_fail();
+#endif
 
 	CM_LOG(C_MINI__LEVEL_ALWAYS, "All RB tests completed successfully.", )
 	return (EXIT_SUCCESS);

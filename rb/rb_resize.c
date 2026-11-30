@@ -19,7 +19,7 @@
  * \ingroup rb_internals
 **/
 static bool rbi_shrink_to(t_cm_rb *rb, size_t target) {
-	t_cm_rb tmp;
+	t_cm_rb tmp = {0};
 	void   *array;
 	size_t  count;
 
@@ -39,7 +39,11 @@ static bool rbi_shrink_to(t_cm_rb *rb, size_t target) {
 			CM_LOG(C_MINI__LEVEL_ERR, C_MINI__RB_LOG_EALLOC)
 			return (false);
 		}
-		(void)rb_from_array(&tmp, array, target, rb->sz_e);
+		if (!rb_from_array(&tmp, array, target, rb->sz_e)) {
+			free(array);
+			CM_LOG(C_MINI__LEVEL_ERR, C_MINI__RB_LOG_EALLOC)
+			return (false);
+		}
 	}
 	if (count) rbi_copy_out(rb, rbi_opos_get(rb), count, tmp.array);
 	rbi_opos_set(&tmp, 0);
@@ -63,7 +67,7 @@ static bool rbi_shrink_to(t_cm_rb *rb, size_t target) {
  * module: a ring buffer keeps its most recent data
  * \note n == 0 clears the buffer
  * \warning this is a structural mutation: it must only run while the buffer is
- * quiescent
+ * quiescent, or under rb_lock in the threaded build
  * \ingroup rb
 **/
 bool rb_resize(t_cm_rb *rb, size_t n, const void *fill) {
@@ -82,12 +86,13 @@ bool rb_resize(t_cm_rb *rb, size_t n, const void *fill) {
 	}
 	if (n < count) {
 		if (!n) {
-			rb_clr(rb);
+			rbi_clr_locked(rb);
 		} else {
 			// keep the youngest n elements: advance the output head
 			rbi_opos_set(rb, rbi_wrap(rb, rbi_opos_get(rb) + (count - n)));
 			rbi_count_set(rb, n);
 		}
+		RBI_WAKE_FULL(rb);
 		CM_LOG(C_MINI__LEVEL_INFO, C_MINI__RB_LOG_SUCCESS)
 		return (true);
 	}
@@ -100,6 +105,7 @@ bool rb_resize(t_cm_rb *rb, size_t n, const void *fill) {
 	}
 	rbi_ipos_set(rb, i_pos);
 	rbi_count_set(rb, n);
+	RBI_WAKE_ALL(rb);
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__RB_LOG_SUCCESS)
 	return (true);
 }
@@ -116,10 +122,11 @@ bool rb_resize(t_cm_rb *rb, size_t n, const void *fill) {
  * \note the live elements are copied in FIFO order and normalized so the output
  * head is 0
  * \warning this is a structural mutation: it must only run while the buffer is
- * quiescent
+ * quiescent, or under rb_lock in the threaded build
  * \ingroup rb
 **/
 bool rb_shrink(t_cm_rb *rb) {
+	bool   ok;
 	size_t target;
 
 	if (!rb_is_valid(rb)) {
@@ -128,7 +135,9 @@ bool rb_shrink(t_cm_rb *rb) {
 	}
 	target = rbi_count_get(rb);
 	if (!target) target = 1;
-	return (rbi_shrink_to(rb, target));
+	ok = rbi_shrink_to(rb, target);
+	if (ok) RBI_WAKE_ALL(rb);
+	return (ok);
 }
 
 /**
@@ -142,10 +151,11 @@ bool rb_shrink(t_cm_rb *rb) {
  * \note a mirrored buffer keeps its page-rounded capacity and stays mirrored; a
  * plain buffer gets an exact capacity
  * \warning this is a structural mutation: it must only run while the buffer is
- * quiescent
+ * quiescent, or under rb_lock in the threaded build
  * \ingroup rb
 **/
 bool rb_shrink_min(t_cm_rb *rb, size_t keep_n) {
+	bool   ok;
 	size_t count;
 	size_t target;
 
@@ -160,5 +170,7 @@ bool rb_shrink_min(t_cm_rb *rb, size_t keep_n) {
 	}
 	target = count + keep_n;
 	if (!target) target = 1;
-	return (rbi_shrink_to(rb, target));
+	ok = rbi_shrink_to(rb, target);
+	if (ok) RBI_WAKE_ALL(rb);
+	return (ok);
 }

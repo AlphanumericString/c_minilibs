@@ -14,6 +14,8 @@ static void blank(void *a) {
  * \param arg argument for the callback
  * \param destroyer optional function to destroy removed elements
  * \return true on success, false otherwise
+ * \note in the threaded build, call this only while the buffer is quiescent or
+ * while holding rb_lock
  * \ingroup rb
 **/
 bool rb_filter(t_cm_rb *rb, t_cm_callback cb, const void *arg,
@@ -48,6 +50,7 @@ bool rb_filter(t_cm_rb *rb, t_cm_callback cb, const void *arg,
 		i++;
 	}
 	rbi_ipos_set(rb, write_pos);
+	RBI_WAKE_FULL(rb);
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__RB_LOG_SUCCESS)
 	return true;
 }

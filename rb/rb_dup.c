@@ -31,6 +31,7 @@ t_cm_rb *rb_dup(const t_cm_rb *src) {
 		CM_LOG(C_MINI__LEVEL_ERR, C_MINI__RB_LOG_EALLOC)
 		return (NULL);
 	}
+	*dst = (t_cm_rb){0};
 	if (src->mirrored) {
 		if (!rb_create_magic(dst, src->sz_e, src->nb_max)) {
 			free(dst);
@@ -48,7 +49,11 @@ t_cm_rb *rb_dup(const t_cm_rb *src) {
 			free(dst);
 			return (NULL);
 		}
-		rb_from_array(dst, array, src->nb_max, src->sz_e);
+		if (!rb_from_array(dst, array, src->nb_max, src->sz_e)) {
+			free(array);
+			free(dst);
+			return (NULL);
+		}
 	}
 	count = rbi_count_get(src);
 	if (count) rbi_copy_out(src, rbi_opos_get(src), count, dst->array);

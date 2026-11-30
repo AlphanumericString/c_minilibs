@@ -13,6 +13,9 @@ override PROJECT_NAME	:= c_mini
 ## list of targets / modules
 override MODULES		:= da dsu hp ill lru_cache rb sptr tls tpm
 
+## per-module define used by the multi-threaded test build
+override MT_DEFS_rb		:= -DC_MINI__RB_THREADED
+
 ## TOOLS
 override CC				:= clang
 override AR				:= ar
@@ -40,7 +43,7 @@ override DOXYCHECK_LOG_LOC	:= $(BUILD_DIR)/doxygen_check.log
 override TLINKER_FLAGS	:= \
 		-Wl,--wrap=malloc -Wl,--wrap=calloc -Wl,--wrap=realloc \
 		-Wl,--wrap=clock_gettime -Wl,--wrap=pthread_create \
-		-Wl,--wrap=pthread_cond_init \
+		-Wl,--wrap=pthread_cond_init -Wl,--wrap=pthread_mutex_init \
 		-Wl,--wrap=shm_open -Wl,--wrap=ftruncate -Wl,--wrap=mmap \
 		-Wl,--wrap=sysconf
 
@@ -97,6 +100,12 @@ override CRITICAL_FAIL	:= $(TXT_RESET)$(FG_RED)$(TXT_UNDERLINE)
 ## module selector (when left empty, every module is targeted)
 MODULE		?=
 
+## modules that get a separate multi-threaded test binary (space separated)
+MT_MODULES	?= rb
+
+## enable the selected modules' threaded build defines
+CM_THREADED	?= 0
+
 # Compilation flags
 DEBUG_LVL	?= 0
 STD			?= gnu17
@@ -142,6 +151,15 @@ override TARGET_MODULES		:= $(if $(strip $(MODULE_CL)),$(MODULE_CL),$(MODULES))
 override TARGET_LIBS		:= $(addprefix lib,$(addsuffix .a,$(TARGET_MODULES)))
 override TARGET_TESTS		:= $(addprefix test_,$(addsuffix .out,$(TARGET_MODULES)))
 override TARGET_VG_TESTS	:= $(addprefix test_,$(addsuffix .vg.out,$(TARGET_MODULES)))
+override MT_TARGETS			:= $(filter $(MT_MODULES),$(TARGET_MODULES))
+override MT_TARGET_TESTS	:= $(addprefix test_,$(addsuffix _mt.out,$(MT_TARGETS)))
+override MT_TARGET_VG_TESTS	:= $(addprefix test_,$(addsuffix _mt.vg.out,$(MT_TARGETS)))
+override MT_PRD_FILES		:= $(patsubst %.out,./$(BUILD_DIR)/%.profraw,$(MT_TARGET_TESTS))
+override CM_THREADED_DEFS	:= $(if $(filter 1,$(CM_THREADED)),$(foreach m,$(TARGET_MODULES),$(MT_DEFS_$(m))),)
+
+ifeq ($(CM_THREADED),1)
+	CFLAGS += -pthread $(CM_THREADED_DEFS)
+endif
 
 ifneq ($(strip $(MODULE)),)
 ifeq ($(strip $(MODULE_CL)),)
@@ -156,6 +174,11 @@ PRD_FILES	:=
 TST_PROGS	:=
 VG_PROGS	:=
 
+# multi-threaded variant artifacts (filtered by MODULE through MT_TARGETS)
+TST_PROGS	+= $(MT_TARGET_TESTS)
+VG_PROGS	+= $(MT_TARGET_VG_TESTS)
+PRD_FILES	+= $(MT_PRD_FILES)
+
 # MODULE TEMPLATE
 #
 # module template define
@@ -163,7 +186,10 @@ define module_template
 # VARS
 # declaration
 $1_SRC		:=$$(shell find $1 -name '*.c')
-$1_TSRC		:=$$(shell find $(TST_DIR)/$1_tests -name '*.c')
+$1_TSRC		:=$$(shell find $(TST_DIR)/$1_tests/default -name '*.c')
+$1_MTSRC	:=$$(shell find $(TST_DIR)/$1_tests/mt -name '*.c' 2>/dev/null)
+$1_TFLAGS	:=$$(TFLAGS) -I$(TST_DIR)/$1_tests
+$1_VGFLAGS	:=$$(VGFLAGS) -I$(TST_DIR)/$1_tests
 $1_OBJ		:=$$(patsubst %.c, %.o, $$(addprefix $(BUILD_DIR)/,$$($1_SRC)))
 $1_TOBJ		:=$$(patsubst %.c, %.o, $$(addprefix $(BUILD_DIR)/,$$($1_TSRC)))
 $1_TOBJSRC	:=$$(patsubst %.c, %.o, $$(addprefix $(BUILD_DIR)/$(TST_DIR)/,$$($1_SRC)))
@@ -187,11 +213,19 @@ $(BUILD_DIR)/$1/%.o: $1/%.c
 # src to test
 $(BUILD_DIR)/$(TST_DIR)/$1/%.o: $1/%.c
 	@mkdir -p $$(dir $$@)
-	$(CC) $(TFLAGS) -c $$< -o $$@
+	$(CC) $$($1_TFLAGS) -c $$< -o $$@
 # test src to test
 $(BUILD_DIR)/$(TST_DIR)/$1_tests/%.o: $(TST_DIR)/$1_tests/%.c
 	@mkdir -p $$(dir $$@)
-	$(CC) $(TFLAGS) -c $$< -o $$@
+	$(CC) $$($1_TFLAGS) -c $$< -o $$@
+# valgrind src to test
+$(BUILD_DIR)/vg/$1/%.o: $1/%.c
+	@mkdir -p $$(dir $$@)
+	$(CC) $$($1_VGFLAGS) -c $$< -o $$@
+# valgrind test src to test
+$(BUILD_DIR)/vg/$(TST_DIR)/$1_tests/%.o: $(TST_DIR)/$1_tests/%.c
+	@mkdir -p $$(dir $$@)
+	$(CC) $$($1_VGFLAGS) -c $$< -o $$@
 # static analysis
 analyze_$1:
 	@mkdir -p $$(dir $(CPPCHECK_LOG_LOC))
@@ -204,20 +238,52 @@ lib$1.a: $$($1_OBJ)
 	$(AR) rcs $$@ $$^
 # test target
 test_$1.out: $$($1_TOBJSRC) $$($1_TOBJ)
-	$(CC) $(TFLAGS) $$($1_TOBJ) $$($1_TOBJSRC) -o $$@ $$(TLINKER_FLAGS)
+	$(CC) $$($1_TFLAGS) $$($1_TOBJ) $$($1_TOBJSRC) -o $$@ $$(TLINKER_FLAGS)
 # valgrind test target
 test_$1.vg.out: $$($1_TOBJSRCVG) $$($1_TOBJVG)
-	$(CC) $(VGFLAGS) $$($1_TOBJVG) $$($1_TOBJSRCVG) -o $$@ $$(TLINKER_FLAGS)
+	$(CC) $$($1_VGFLAGS) $$($1_TOBJVG) $$($1_TOBJSRCVG) -o $$@ $$(TLINKER_FLAGS)
 # cov target
 ./$(BUILD_DIR)/test_$1.profraw: test_$1.out
 	@LLVM_PROFILE_FILE=$$@ ./$$^ 1> /dev/null && \
 		$(PRINT) "$(SUCCESS)%s ok$(TXT_RESET)\n" "$$^" || \
 		$(PRINT) "$(FAIL)%s failed$(TXT_RESET)\n" "$$^";
-endef
 
-$(BUILD_DIR)/vg/%.o: %.c
-	@mkdir -p $(dir $@)
-	$(CC) $(VGFLAGS) -c $< -o $@
+# multi-threaded variant (only for modules listed in MT_MODULES with mt tests)
+ifneq ($$(filter $1,$$(MT_MODULES)),)
+ifneq ($$($1_MTSRC),)
+$1_MTFLAGS	:=$$(TFLAGS) $$(MT_DEFS_$1) -pthread -I$(TST_DIR)/$1_tests
+$1_MTVGFLAGS:=$$(VGFLAGS) $$(MT_DEFS_$1) -pthread -I$(TST_DIR)/$1_tests
+$1_MTOBJ	:=$$(patsubst %.c, %.o, $$(addprefix $(BUILD_DIR)/mt/,$$($1_TSRC) $$($1_MTSRC)))
+$1_MTOBJSRC	:=$$(patsubst %.c, %.o, $$(addprefix $(BUILD_DIR)/mt/,$$($1_SRC)))
+$1_MTOBJVG	:=$$(patsubst %.c, %.o, $$(addprefix $(BUILD_DIR)/vg/mt/,$$($1_TSRC) $$($1_MTSRC)))
+$1_MTOBJSRCVG:=$$(patsubst %.c, %.o, $$(addprefix $(BUILD_DIR)/vg/mt/,$$($1_SRC)))
+$1_MT_D		:=$$(patsubst %.o, %.d, $$($1_MTOBJ) $$($1_MTOBJSRC)) $$(patsubst %.o, %.d, $$($1_MTOBJVG) $$($1_MTOBJSRCVG))
+D_FILES		+= $$($1_MT_D)
+
+$(BUILD_DIR)/mt/$1/%.o: $1/%.c
+	@mkdir -p $$(dir $$@)
+	$(CC) $$($1_MTFLAGS) -c $$< -o $$@
+$(BUILD_DIR)/mt/$(TST_DIR)/$1_tests/%.o: $(TST_DIR)/$1_tests/%.c
+	@mkdir -p $$(dir $$@)
+	$(CC) $$($1_MTFLAGS) -c $$< -o $$@
+$(BUILD_DIR)/vg/mt/$1/%.o: $1/%.c
+	@mkdir -p $$(dir $$@)
+	$(CC) $$($1_MTVGFLAGS) -c $$< -o $$@
+$(BUILD_DIR)/vg/mt/$(TST_DIR)/$1_tests/%.o: $(TST_DIR)/$1_tests/%.c
+	@mkdir -p $$(dir $$@)
+	$(CC) $$($1_MTVGFLAGS) -c $$< -o $$@
+
+test_$1_mt.out: $$($1_MTOBJSRC) $$($1_MTOBJ)
+	$(CC) $$($1_MTFLAGS) $$($1_MTOBJ) $$($1_MTOBJSRC) -o $$@ $$(TLINKER_FLAGS)
+test_$1_mt.vg.out: $$($1_MTOBJSRCVG) $$($1_MTOBJVG)
+	$(CC) $$($1_MTVGFLAGS) $$($1_MTOBJVG) $$($1_MTOBJSRCVG) -o $$@ $$(TLINKER_FLAGS)
+./$(BUILD_DIR)/test_$1_mt.profraw: test_$1_mt.out
+	@LLVM_PROFILE_FILE=$$@ ./$$^ 1> /dev/null && \
+		$(PRINT) "$(SUCCESS)%s ok$(TXT_RESET)\n" "$$^" || \
+		$(PRINT) "$(FAIL)%s failed$(TXT_RESET)\n" "$$^";
+endif
+endif
+endef
 
 # module template instentiation
 $(foreach mod,$(MODULES),$(eval $(call module_template,$(mod))))
@@ -253,9 +319,9 @@ $(DOC_DIR)/html/index.html: Doxyfile
 # all: compiles every module into it's own lib named lib<module_name>.a (debug via DEBUG_LVL=<value>)
 # tests: compiles every module's tests (debug via DEBUG_LVL=<value>)
 # module: compiles selected module's lib (defaults to every module via MODULE=<name>)
-# test_module: compiles selected module's tests (defaults to every module via MODULE=<name>)
-# tests_run: build and run selected modules' tests under valgrind (defaults to every module)
-# valgrind: build and run selected modules' tests under valgrind (defaults to every module)
+# test_module: compiles selected module's tests, including MT variants for MT_MODULES (defaults to every module via MODULE=<name>)
+# tests_run: build and run selected modules' tests under valgrind, including MT variants (defaults to every module)
+# valgrind: build and run selected modules' tests under valgrind, including MT variants (defaults to every module)
 # static_analysis: run the static analyzer (defaults to every module via MODULE=<name>)
 # norm_check: check that every C/H file is clang-format compliant (file aware via FILES=<name>)
 # doxygen_check: fail on doxygen warnings/errors (defaults to every module, module aware via MODULE=<name>, file aware via FILES=<name>)
@@ -272,12 +338,12 @@ $(DOC_DIR)/html/index.html: Doxyfile
 all:$(LIB_FILES)
 tests:$(LIB_FILES)
 module: $(TARGET_LIBS)
-test_module: $(TARGET_TESTS)
-tests_run: $(TARGET_VG_TESTS)
+test_module: $(TARGET_TESTS) $(MT_TARGET_TESTS)
+tests_run: $(TARGET_VG_TESTS) $(MT_TARGET_VG_TESTS)
 	@for t in $^; do \
 		timeout $(VTIMEOUT) valgrind $(VFLAGS) -q ./$$t; \
 	done
-valgrind: $(TARGET_VG_TESTS)
+valgrind: $(TARGET_VG_TESTS) $(MT_TARGET_VG_TESTS)
 	@for t in $^; do \
 		timeout $(VTIMEOUT) valgrind $(VFLAGS) -q ./$$t; \
 	done
@@ -324,7 +390,8 @@ examples: $(TARGET_LIBS)
 	@mkdir -p $(BUILD_DIR)
 	@for m in $(TARGET_MODULES) ; do \
 		for e in $$(find examples/$$m/*.c) ; do \
-			$(CC) -Wall -Wextra -I. $$e \
+			$(CC) -Wall -Wextra -I. -pthread \
+				$(CM_THREADED_DEFS) $$e \
 				-o $(BUILD_DIR)/"$${m}_$$(basename $$e).example.out" \
 				-L. -l:lib$$m.a ; \
 			$(PRINT) "$(SUCCESS)made$(DEFAULT): $(BUILD_DIR)/%s.example.out$(TXT_RESET)\n" "$${m}_$$(basename $$e)" ; \

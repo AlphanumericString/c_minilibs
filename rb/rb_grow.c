@@ -29,6 +29,7 @@ t_cm_rb *rb_grow(const t_cm_rb *rb, size_t nb_elem_added) {
 		CM_LOG(C_MINI__LEVEL_ERR, C_MINI__RB_LOG_EALLOC)
 		return NULL;
 	}
+	*new_rb = (t_cm_rb){0};
 	if (rb->mirrored) {
 		if (!rb_create_magic(new_rb, rb->sz_e, new_cap)) {
 			free(new_rb);
@@ -58,13 +59,12 @@ t_cm_rb *rb_grow(const t_cm_rb *rb, size_t nb_elem_added) {
  * output head is 0
  * \note on failure rb is left untouched
  * \warning this is a structural mutation: it must only run while the buffer is
- * quiescent. A concurrent producer or consumer may read the old storage while
- * it is being released.
+ * quiescent, or under rb_lock in the threaded build. A concurrent producer or
+ * consumer may read the old storage while it is being released.
  * \ingroup rb
 **/
 bool rb_grow_in_place(t_cm_rb *rb, size_t nb_elem_added) {
 	t_cm_rb *grown;
-	t_cm_rb  tmp;
 
 	if (!rb_is_valid(rb) || nb_elem_added > SIZE_MAX - rb->nb_max) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__RB_LOG_EARG)
@@ -72,9 +72,9 @@ bool rb_grow_in_place(t_cm_rb *rb, size_t nb_elem_added) {
 	}
 	grown = rb_grow(rb, nb_elem_added);
 	if (!grown) return (false);
-	tmp = *grown;
+	rbi_adopt_storage(rb, grown);
 	free(grown);
-	rbi_adopt_storage(rb, &tmp);
+	RBI_WAKE_FULL(rb);
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__RB_LOG_SUCCESS)
 	return (true);
 }

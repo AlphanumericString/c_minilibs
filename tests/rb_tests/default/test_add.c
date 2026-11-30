@@ -242,3 +242,19 @@ NO_COV void test_cm_rb_npush_safe(void) {
 	free(arr);
 	rb_destroy(&rb);
 }
+
+NO_COV void test_cm_rb_lock_noop(void) {
+#ifndef C_MINI__RB_THREADED
+	t_cm_rb rb  = {0};
+	int     val = 42;
+
+	// in the single-threaded build the helpers are harmless no-ops
+	assert(rb_create(&rb, sizeof(int), 4) != NULL);
+	rb_lock(&rb);
+	rb_unlock(&rb);
+	assert(rb_push(&rb, &val, NULL) == true);
+	rb_destroy(&rb);
+#else
+	// the threaded build exercises the real lock in the MT suite
+#endif
+}

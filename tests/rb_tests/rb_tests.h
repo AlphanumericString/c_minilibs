@@ -77,6 +77,7 @@ void test_cm_rb_push_evict(void);
 void test_cm_rb_npush_evict(void);
 void test_cm_rb_push_safe(void);
 void test_cm_rb_npush_safe(void);
+void test_cm_rb_lock_noop(void);
 
 void test_cm_rb_apply(void);
 void test_cm_rb_naplly(void);
@@ -136,3 +137,11 @@ void test_cm_rb_magic_copy(void);
 void test_cm_rb_magic_bulk(void);
 void test_cm_rb_from_array_paths(void);
 void test_cm_rb_mirror_helpers(void);
+
+#ifdef C_MINI__RB_THREADED
+void test_cm_rb_block(void);
+void test_cm_rb_block_timed(void);
+void test_cm_rb_block_mpmc(void);
+void test_cm_rb_lock_helpers(void);
+void test_cm_rb_block_init_fail(void);
+#endif

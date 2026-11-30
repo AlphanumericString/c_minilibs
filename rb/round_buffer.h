@@ -15,12 +15,17 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-#ifndef C_MINI__RB_ATOMIC
-#	define C_MINI__RB_ATOMIC
-#endif
-
-#ifdef C_MINI__RB_ATOMIC
+/**
+ * C_MINI__RB_THREADED is opt-in: define it consistently for the library and
+ * every translation unit that includes this header. It changes the t_cm_rb
+ * layout (adds a mutex and two condition variables), enables the blocking
+ * push/pop API and requires linking with -pthread. The default build is
+ * single-threaded and has no pthread dependency.
+**/
+#ifdef C_MINI__RB_THREADED
+#	include <pthread.h>
 #	include <stdatomic.h>
+#	include <time.h>
 #endif
 
 #include "common_base/log.h"
@@ -49,6 +54,20 @@
  * \defgroup rb Round Buffer
 **/
 
+#ifdef C_MINI__RB_THREADED
+/**
+ * \typedef t_cm_rb_sync
+ * \brief Mutex and condition variables owned by a threaded round buffer.
+ * Kept behind a pointer so t_cm_rb stays safely copyable by value.
+ * \ingroup rb
+**/
+typedef struct s_cm_rb_sync {
+	pthread_mutex_t lock;
+	pthread_cond_t  not_empty;
+	pthread_cond_t  not_full;
+} t_cm_rb_sync;
+#endif
+
 /**
  * \typedef t_cm_rb
  * \brief t_cm_rb represents a round buffer.
@@ -60,6 +79,8 @@
  * \param count number of elements currently in the buffer
  * \param i_pos input position (input head)
  * \param o_pos output position (output head)
+ * \param sync mutex and condition variables (threaded build only, NULL when
+ * not initialized)
  * \ingroup rb
 **/
 typedef struct s_cm_roundbuffer_array {
@@ -68,11 +89,13 @@ typedef struct s_cm_roundbuffer_array {
 	size_t sz_e;
 	size_t map_size;
 	bool   mirrored;
-#ifdef C_MINI__RB_ATOMIC
+#ifdef C_MINI__RB_THREADED
 	atomic_size_t count;
 
 	atomic_size_t i_pos;
 	atomic_size_t o_pos;
+
+	t_cm_rb_sync *sync;
 #else
 	size_t count;
 
@@ -137,6 +160,53 @@ void *rb_peek_back(const t_cm_rb *rb, void *elem_out);
 void *rb_pop(t_cm_rb *rb, void *elem_out);
 void *rb_npop(t_cm_rb *rb, size_t n, void *elem_out);
 bool  rb_drop(t_cm_rb *rb, size_t n);
+/** @} **/
+
+/**
+ * \name Thread safety
+ * In the optional threaded build, rb_lock / rb_unlock expose the buffer mutex
+ * so structural mutations and compound operations can be guarded. They are
+ * non-recursive and are no-ops in the single-threaded build.
+ *
+ * Concurrently safe: the push/pop family (including the blocking variants),
+ * rb_drop, rb_clr, the state getters and rb_is_valid. Quiescent-only, or under
+ * rb_lock: direct pointer access, iterators, callback algorithms, snapshot /
+ * duplicate helpers and the structural capacity operations. rb_destroy and
+ * rb_free require quiescence.
+ * @{
+**/
+/**
+ * \brief acquire the buffer mutex (no-op in the single-threaded build)
+ * \param rb the round buffer
+ * \note non-recursive: do not call internally-locking functions while holding
+ * the lock
+ * \ingroup rb
+**/
+void rb_lock(t_cm_rb *rb);
+/**
+ * \brief release the buffer mutex (no-op in the single-threaded build)
+ * \param rb the round buffer
+ * \ingroup rb
+**/
+void rb_unlock(t_cm_rb *rb);
+/** @} **/
+
+/**
+ * \name Blocking producer / consumer
+ * Available in the threaded build only. The blocking push waits while the
+ * buffer is full and never overwrites; the blocking pop waits while the buffer
+ * is empty and copies the element out. Timed variants take an absolute
+ * CLOCK_MONOTONIC deadline and return false on timeout.
+ * @{
+**/
+#ifdef C_MINI__RB_THREADED
+bool rb_push_block(t_cm_rb *rb, const void *data);
+bool rb_push_block_timed(t_cm_rb *rb, const void *data,
+                         const struct timespec *abs_timeout);
+bool rb_pop_block(t_cm_rb *rb, void *elem_out);
+bool rb_pop_block_timed(t_cm_rb *rb, void *elem_out,
+                        const struct timespec *abs_timeout);
+#endif
 /** @} **/
 
 /**
@@ -314,6 +384,88 @@ void rbi_adopt_storage(t_cm_rb *rb, t_cm_rb *src);
 /** @} **/
 
 /**
+ * \name Synchronization lifecycle
+ * Initialize and release the mutex/condition variables used by the threaded
+ * build. They are no-ops in the single-threaded build.
+ * @{
+**/
+/**
+ * \brief initialize the mutex and condition variables of rb
+ * \param rb the round buffer
+ * \return true on success, false on any pthread failure (nothing is leaked)
+ * \ingroup rb_internals
+**/
+bool rbi_sync_init(t_cm_rb *rb);
+/**
+ * \brief destroy the mutex and condition variables of rb
+ * \param rb the round buffer
+ * \ingroup rb_internals
+**/
+void rbi_sync_destroy(t_cm_rb *rb);
+/** @} **/
+
+/**
+ * \name Unlocked internals
+ * Operations used by the public locking wrappers. They assume the caller
+ * already holds the buffer lock, or that the buffer is quiescent.
+ * @{
+**/
+/**
+ * \brief clear the buffer without taking the lock
+ * \param rb the round buffer
+ * \ingroup rb_internals
+**/
+void rbi_clr_locked(t_cm_rb *rb);
+/** @} **/
+
+/**
+ * \name Locking primitives
+ * Centralized so the single-threaded build compiles the same call sites.
+ * @{
+**/
+#	ifdef C_MINI__RB_THREADED
+#		define RBI_LOCK(rb)                                                   \
+			do {                                                               \
+				if ((rb)->sync) pthread_mutex_lock(&(rb)->sync->lock);         \
+			} while (0)
+#		define RBI_UNLOCK(rb)                                                 \
+			do {                                                               \
+				if ((rb)->sync) pthread_mutex_unlock(&(rb)->sync->lock);       \
+			} while (0)
+#		define RBI_SIGNAL_EMPTY(rb)                                           \
+			do {                                                               \
+				if ((rb)->sync) pthread_cond_signal(&(rb)->sync->not_empty);   \
+			} while (0)
+#		define RBI_SIGNAL_FULL(rb)                                            \
+			do {                                                               \
+				if ((rb)->sync) pthread_cond_signal(&(rb)->sync->not_full);    \
+			} while (0)
+#		define RBI_WAKE_EMPTY(rb)                                             \
+			do {                                                               \
+				if ((rb)->sync)                                                \
+					pthread_cond_broadcast(&(rb)->sync->not_empty);            \
+			} while (0)
+#		define RBI_WAKE_FULL(rb)                                              \
+			do {                                                               \
+				if ((rb)->sync) pthread_cond_broadcast(&(rb)->sync->not_full); \
+			} while (0)
+#		define RBI_WAKE_ALL(rb)                                               \
+			do {                                                               \
+				RBI_WAKE_EMPTY(rb);                                            \
+				RBI_WAKE_FULL(rb);                                             \
+			} while (0)
+#	else
+#		define RBI_LOCK(rb)         ((void)(rb))
+#		define RBI_UNLOCK(rb)       ((void)(rb))
+#		define RBI_SIGNAL_EMPTY(rb) ((void)(rb))
+#		define RBI_SIGNAL_FULL(rb)  ((void)(rb))
+#		define RBI_WAKE_EMPTY(rb)   ((void)(rb))
+#		define RBI_WAKE_FULL(rb)    ((void)(rb))
+#		define RBI_WAKE_ALL(rb)     ((void)(rb))
+#	endif
+/** @} **/
+
+/**
  * \name Position synchronization
  * The rb positions (i_pos, o_pos) and count are atomic in multi-threaded
  * builds. Every read/write goes through the accessors below so the memory
@@ -323,7 +475,7 @@ void rbi_adopt_storage(t_cm_rb *rb, t_cm_rb *src);
  * @{
 **/
 
-#	ifdef C_MINI__RB_ATOMIC
+#	ifdef C_MINI__RB_THREADED
 
 #		define C_MINI__RB_LOAD_ORDER  memory_order_acquire
 #		define C_MINI__RB_STORE_ORDER memory_order_release
@@ -354,7 +506,7 @@ static inline size_t rbi_count_dec(t_cm_rb *rb) {
 	return atomic_fetch_sub_explicit(&rb->count, 1, C_MINI__RB_RMW_ORDER);
 }
 
-#	else // ||!C_MINI__RB_ATOMIC
+#	else // ||!C_MINI__RB_THREADED
 
 static inline size_t rbi_ipos_get(const t_cm_rb *rb) {
 	return rb->i_pos;
@@ -381,7 +533,7 @@ static inline size_t rbi_count_dec(t_cm_rb *rb) {
 	return rb->count--;
 }
 
-#	endif // !C_MINI__RB_ATOMIC
+#	endif // !C_MINI__RB_THREADED
 
 /** @} **/
 

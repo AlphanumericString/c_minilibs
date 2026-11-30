@@ -24,6 +24,7 @@ static t_cm_rb *rbi_create(t_cm_rb *rb, size_t sz_elem, size_t nb_e,
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__RB_LOG_EARG)
 		return (NULL);
 	}
+	*rb      = (t_cm_rb){0};
 	nb_bytes = nb_e * sz_elem;
 	if (rbi_map_ring(nb_bytes, &array, &map_size)) {
 		// the mirror window must be a whole number of pages, capacity grows
@@ -45,6 +46,11 @@ static t_cm_rb *rbi_create(t_cm_rb *rb, size_t sz_elem, size_t nb_e,
 	rb->map_size = map_size;
 	rb->sz_e     = sz_elem;
 	rb->nb_max   = nb_max;
+	if (!rbi_sync_init(rb)) {
+		rb_destroy(rb);
+		CM_LOG(C_MINI__LEVEL_ERR, C_MINI__RB_LOG_EALLOC)
+		return (NULL);
+	}
 	rbi_opos_set(rb, 0);
 	rbi_ipos_set(rb, 0);
 	rbi_count_set(rb, 0);
@@ -131,12 +137,26 @@ t_cm_rb *rb_init_magic(t_cm_rb *rb, size_t sz_elem) {
  * heap memory, never a stack array or a pointer into another object.
  * \note the array is not mirrored, so this buffer keeps the two chunks
  * copy paths (no contiguous wrap-around).
+ * \note pass a zeroed or freshly destroyed buffer: wrapping a second array into
+ * a live buffer leaks the previous storage and synchronization objects.
  * \ingroup rb
 **/
 t_cm_rb *rb_from_array(t_cm_rb *rb, void *array, size_t arr_cap,
                        size_t sz_elem) {
 	if (!rb || !array || !arr_cap || !sz_elem) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__RB_LOG_EARG)
+		return (NULL);
+	}
+	if (!rbi_sync_init(rb)) {
+		rb->array    = NULL;
+		rb->map_size = 0;
+		rb->sz_e     = 0;
+		rb->nb_max   = 0;
+		rb->mirrored = false;
+		rbi_ipos_set(rb, 0);
+		rbi_opos_set(rb, 0);
+		rbi_count_set(rb, 0);
+		CM_LOG(C_MINI__LEVEL_ERR, C_MINI__RB_LOG_EALLOC)
 		return (NULL);
 	}
 	rbi_ipos_set(rb, 0);

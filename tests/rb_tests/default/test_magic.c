@@ -26,6 +26,8 @@ NO_COV void test_cm_rb_is_magic(void) {
 	// from_array buffers are never magic
 	assert(rb_from_array(&rb, heap, 2, sizeof(int)) != NULL);
 	assert(rb_is_magic(rb) == false);
+	rb.array = NULL; // caller-owned stack array: do not free it
+	rb_destroy(&rb);
 }
 
 NO_COV void test_cm_rb_magic_alias(void) {

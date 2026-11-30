@@ -9,7 +9,7 @@
 
 #include "round_buffer.h"
 
-#ifdef C_MINI__RB_ATOMIC
+#ifdef C_MINI__RB_THREADED
 static atomic_size_t rbi_map_seq = 0;
 
 #	define RBI_MAP_NEXT_SEQ() atomic_fetch_add(&rbi_map_seq, 1)

@@ -33,7 +33,11 @@ make single_file MODULE=<module>   # amalgamate one module into single/da.h
 
 Targets are module-aware through `MODULE=<name>` (or a space-separated list of
 modules); when omitted they run over every module. Debug logging is enabled
-with `DEBUG_LVL=<level>`.
+with `DEBUG_LVL=<level>`. `CM_THREADED=1` enables the threaded build for the
+selected modules (currently `rb`, adding the optional `C_MINI__RB_THREADED`
+mutex/condition-variable support), and `MT_MODULES=<modules>` (default `rb`)
+selects which modules get an extra `_mt` test binary; the threaded tests are
+merged into the normal coverage report.
 
 **Skills:** writing a non-trivial Makefile (metaprogramming the module build
 from a template, per-module object trees and dependency files), driving the
@@ -182,8 +186,15 @@ or negative-cache lookups where stale data must not be served.
 
 
 ### `rb` — Round (Ring) Buffer
-A fixed-capacity FIFO spanning a wrap-around buffer, with an optional
-`stdatomic` build for lock-free single-producer / single-consumer use.
+A fixed-capacity FIFO spanning a wrap-around buffer. The default build is
+single-threaded; an optional `C_MINI__RB_THREADED` build adds a mutex and
+condition variables for multi-producer / multi-consumer use (compile and link
+with `-pthread`). In the threaded build, `rb_push_block` / `rb_pop_block` wait
+for space or data, the `_timed` variants take an absolute `CLOCK_MONOTONIC`
+deadline, and `rb_lock` / `rb_unlock` guard structural mutations and compound
+operations. The plain push/pop family also takes the mutex, so concurrent
+producers and consumers can use it; `rb_push` still overwrites the oldest
+element when full, while `rb_push_block` never overwrites.
 `rb_create` maps the storage twice back to back (a "magic" ring buffer), so
 wrapped reads and writes stay contiguous and bulk push/pop are single copies;
 the capacity is rounded up to a whole page to make the mirror possible.
@@ -225,15 +236,15 @@ page rounded through a shrink; a plain buffer gets an exact capacity. The push
 family returns a success boolean and reports overwritten elements through an
 optional `out_count`: the count includes both live elements evicted from the
 ring and incoming elements clipped because they did not fit. Resize, shrink and
-grow-in-place are structural mutations and must only run while the buffer is
-quiescent; they are not safe against a concurrent producer or consumer, even in
-the atomic build.
+grow-in-place are structural mutations: in the default build they must only run
+while the buffer is quiescent; in the threaded build they must be wrapped in
+`rb_lock` / `rb_unlock` when another thread may access the buffer.
 **Skill:** virtual memory aliasing, modular index arithmetic, wrap-around edge
-cases, and an introduction to atomics and lock-free reasoning.
+cases, mutex/condition-variable producer–consumer coordination, and atomics.
 **Complexity:** push/pop/peek/at O(1); iterators O(1) per step; npush/npop O(1)
 bulk copies; apply/map/filter/fold/reduce O(n); grow/resize/shrink O(n) (single
-copy + new mapping).
-Atomics build is lock-free SPSC.
+copy + new mapping). The threaded build serializes queue operations under the
+buffer mutex; blocking wait time is excluded from the operation cost.
 
 ### `sptr` — Smart Pointers
 Reference-counted pointer types in the spirit of C++ (`uniq`, `owned`,

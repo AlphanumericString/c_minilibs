@@ -12,10 +12,10 @@ general todo for the project
 ### Coverage
 - [:] multi-threaded tests (needs re-compilation for `#ifdef` branches)
   - [ ] sptr
-  - [ ] rb
+  - [x] rb
 - [:] da -> oscillation around boundary with `auto_shrink`
-- [:] restrict MT tests to specific modules
-- [:] add MT tests to coverage mapping
+- [x] restrict MT tests to specific modules
+- [x] add MT tests to coverage mapping
 
 ### Tooling / CI
 - [:] GitHub CI
@@ -31,7 +31,7 @@ general todo for the project
   - [:] add resources for new modules
   - [:] resources on current modules - read for ideas on what to add/do
 - [~] polish current module docs
-  - [>] rb
+  - [x] rb
   - [ ] tls
   - [ ] tpm
 - [:] real-project examples
@@ -85,9 +85,9 @@ general todo for the project
   - [x] public `rb_is_valid`, in-place `rb_resize` / `rb_shrink` / `rb_shrink_min`
   - [x] `rb_grow_in_place` convenience (swap/free the new buffer internally)
 - [:] features
-  - [ ] MPMC blocking push/pop with condition variables (the atomic build is currently SPSC lock-free)
+  - [x] MPMC blocking push/pop with condition variables (`C_MINI__RB_THREADED` build)
   - [x] eviction reporting from `rb_push` / `rb_npush` (optional `out_count`)
-  - [ ] optional `rb_lock` / `rb_unlock` helpers to guard the quiescent-only structural mutations (`rb_resize`, `rb_shrink*`, `rb_grow_in_place`) in atomic builds
+  - [x] optional `rb_lock` / `rb_unlock` helpers to guard the quiescent-only structural mutations (`rb_resize`, `rb_shrink*`, `rb_grow_in_place`) in atomic builds
   - [:] `rb_rotate` and in-place logical reverse
   - [:] optional scatter/gather helpers for multi-buffer push/pop
 

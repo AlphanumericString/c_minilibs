@@ -148,4 +148,6 @@ NO_COV void test_cm_rb_npeek(void) {
 	assert(rb_npeek(malicious, 2, out) == NULL);
 	assert(rb_npeek(rb, 0, out) == NULL);
 	assert(rb_npeek((t_cm_rb){0}, 2, out) == NULL);
+	rb.array = NULL; // caller-owned stack array: do not free it
+	rb_destroy(&rb);
 }
