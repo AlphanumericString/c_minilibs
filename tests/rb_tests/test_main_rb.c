@@ -19,6 +19,7 @@ NO_COV int main(void) {
 	test_cm_rb_clr();
 	CM_LOG(C_MINI__LEVEL_ALWAYS, "", )
 	CM_LOG(C_MINI__LEVEL_ALWAYS, "Querry", )
+	test_cm_rb_is_valid();
 	test_cm_rb_full();
 	test_cm_rb_empty();
 	test_cm_rb_size();
@@ -37,6 +38,8 @@ NO_COV int main(void) {
 	CM_LOG(C_MINI__LEVEL_ALWAYS, "Push", )
 	test_cm_rb_push();
 	test_cm_rb_npush();
+	test_cm_rb_push_evict();
+	test_cm_rb_npush_evict();
 	test_cm_rb_push_safe();
 	test_cm_rb_npush_safe();
 	CM_LOG(C_MINI__LEVEL_ALWAYS, "", )
@@ -97,6 +100,10 @@ NO_COV int main(void) {
 	CM_LOG(C_MINI__LEVEL_ALWAYS, "", )
 	CM_LOG(C_MINI__LEVEL_ALWAYS, "Grow", )
 	test_cm_rb_grow();
+	test_cm_rb_grow_in_place();
+	test_cm_rb_resize();
+	test_cm_rb_shrink();
+	test_cm_rb_shrink_magic();
 	CM_LOG(C_MINI__LEVEL_ALWAYS, "", )
 	CM_LOG(C_MINI__LEVEL_ALWAYS, "Magic", )
 	test_cm_rb_is_magic();

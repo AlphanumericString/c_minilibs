@@ -214,12 +214,25 @@ false when that early stop leaves the captured range unchecked.
 `rb_to_loc_array` copy the live elements out in FIFO order; `rb_to_array`
 returns NULL when the buffer is empty. `rb_dup` deep-copies a buffer, preserving
 its capacity and backing strategy while normalizing the copy to start at index
-0.
+0. `rb_is_valid` checks that the array, element size, capacity, heads and live
+count are consistent. The in-place capacity operations are `rb_grow_in_place`
+(which swaps in a new buffer and releases the old one internally), `rb_resize`
+(which changes the live element count, zero-filling or repeating a fill value
+when growing and keeping the youngest elements when shrinking), and
+`rb_shrink` / `rb_shrink_min` (which fit the capacity to the live elements, or
+to the live elements plus a headroom). A mirrored buffer stays mirrored and
+page rounded through a shrink; a plain buffer gets an exact capacity. The push
+family returns a success boolean and reports overwritten elements through an
+optional `out_count`: the count includes both live elements evicted from the
+ring and incoming elements clipped because they did not fit. Resize, shrink and
+grow-in-place are structural mutations and must only run while the buffer is
+quiescent; they are not safe against a concurrent producer or consumer, even in
+the atomic build.
 **Skill:** virtual memory aliasing, modular index arithmetic, wrap-around edge
 cases, and an introduction to atomics and lock-free reasoning.
 **Complexity:** push/pop/peek/at O(1); iterators O(1) per step; npush/npop O(1)
-bulk copies; apply/map/filter/fold/reduce O(n); grow O(n) (single copy + new
-mapping).
+bulk copies; apply/map/filter/fold/reduce O(n); grow/resize/shrink O(n) (single
+copy + new mapping).
 Atomics build is lock-free SPSC.
 
 ### `sptr` — Smart Pointers

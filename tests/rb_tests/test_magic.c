@@ -73,7 +73,7 @@ NO_COV void test_cm_rb_magic_copy(void) {
 	assert(arr != NULL && out != NULL);
 	for (size_t i = 0; i < cap; i++)
 		arr[i] = (int)i + 1;
-	rb_npush(&rb, arr, cap);
+	rb_npush(&rb, arr, cap, NULL);
 
 	rb.o_pos = cap - 2;
 
@@ -121,9 +121,9 @@ NO_COV void test_cm_rb_magic_bulk(void) {
 		arr[i] = (int)i + 1;
 
 	// fill up to the window edge, then wrap with a bulk push
-	rb_npush(&rb, arr, cap - 2);
+	rb_npush(&rb, arr, cap - 2, NULL);
 	assert(rb.i_pos == cap - 2);
-	rb_npush(&rb, arr + (cap - 2), 4);
+	rb_npush(&rb, arr + (cap - 2), 4, NULL);
 	assert(rb.i_pos == 2);
 	assert(rb_size(rb) == cap);
 	assert(rb.o_pos == 2);
@@ -144,7 +144,7 @@ NO_COV void test_cm_rb_magic_bulk(void) {
 	assert(rb_size(rb) == 0);
 
 	// push more than a window, the last window is kept
-	rb_npush(&rb, arr, cap + 4);
+	rb_npush(&rb, arr, cap + 4, NULL);
 	assert(rb_size(rb) == cap);
 	assert(*(int *)rb_at(rb, 0) == 5);
 	assert(*(int *)rb_at(rb, cap - 1) == (int)cap + 4);
@@ -173,7 +173,7 @@ NO_COV void test_cm_rb_from_array_paths(void) {
 	rb.count = 1;
 	rb.o_pos = 0;
 	rb.i_pos = 3;
-	rb_npush(&rb, vals, 2);
+	rb_npush(&rb, vals, 2, NULL);
 	assert(rb_size(rb) == 3);
 	assert(rb.i_pos == 1);
 	assert(heap[3] == 1 && heap[0] == 2);
@@ -199,7 +199,7 @@ NO_COV void test_cm_rb_from_array_paths(void) {
 	rb.count = 0;
 	rb.o_pos = 0;
 	rb.i_pos = 0;
-	rb_npush(&rb, vals, 2);
+	rb_npush(&rb, vals, 2, NULL);
 	assert(rb_size(rb) == 2 && rb.i_pos == 2);
 
 	rb_destroy(&rb); // frees heap

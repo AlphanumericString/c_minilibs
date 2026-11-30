@@ -22,7 +22,7 @@ NO_COV void test_cm_rb_dup(void) {
 	assert(rb_is_magic(*dup) == true);
 	rb_free(&dup);
 
-	rb_npush(&src, arr, 4);
+	rb_npush(&src, arr, 4, NULL);
 	dup = rb_dup(&src);
 	assert(dup != NULL);
 	assert(dup->nb_max == src.nb_max);
@@ -42,16 +42,16 @@ NO_COV void test_cm_rb_dup(void) {
 	heap = malloc(4 * sizeof(int));
 	assert(heap != NULL);
 	assert(rb_from_array(&wrap, heap, 4, sizeof(int)) != NULL);
-	rb_npush(&wrap, arr, 4);
+	rb_npush(&wrap, arr, 4, NULL);
 	assert(rb_drop(&wrap, 2) == true);
-	rb_npush(&wrap, more, 2);
+	rb_npush(&wrap, more, 2, NULL);
 
 	dup = rb_dup(&wrap);
 	assert(dup != NULL);
 	assert(dup->nb_max == wrap.nb_max);
 	assert(rb_is_magic(*dup) == false);
 	assert(rb_size(*dup) == 4);
-	assert(dup->o_pos == 0 && dup->i_pos == 4);
+	assert(dup->o_pos == 0 && dup->i_pos == 0); // full non-magic window
 	assert(*(int *)rb_at(*dup, 0) == 3);
 	assert(*(int *)rb_at(*dup, 1) == 4);
 	assert(*(int *)rb_at(*dup, 2) == 5);

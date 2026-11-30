@@ -11,7 +11,7 @@ NO_COV void test_cm_rb_find(void) {
 	int      *pos;
 
 	rb_init(&rb, sizeof(int));
-	rb_npush(&rb, arr, 4);
+	rb_npush(&rb, arr, 4, NULL);
 
 	pos = rb_find(&rb, cb_cmp, &target);
 	assert(pos != NULL);
@@ -41,7 +41,7 @@ NO_COV void test_cm_rb_find_rev(void) {
 	rb_init(&rb, sizeof(int));
 	assert(rb_find_rev(&rb, cb_cmp, &target) == NULL);
 
-	rb_npush(&rb, arr, 5);
+	rb_npush(&rb, arr, 5, NULL);
 	pos = rb_find_rev(&rb, cb_cmp, &target);
 	assert(pos != NULL && pos == rb_at(rb, 3) && *(int *)pos == 2);
 	assert(rb_find_rev(&rb, cb_cmp, &missing) == NULL);
@@ -52,9 +52,9 @@ NO_COV void test_cm_rb_find_rev(void) {
 	heap = malloc(5 * sizeof(int));
 	assert(heap != NULL);
 	assert(rb_from_array(&wrap, heap, 5, sizeof(int)) != NULL);
-	rb_npush(&wrap, arr, 5);
+	rb_npush(&wrap, arr, 5, NULL);
 	assert(rb_drop(&wrap, 2) == true);
-	rb_npush(&wrap, more, 2);
+	rb_npush(&wrap, more, 2, NULL);
 	pos = rb_find_rev(&wrap, cb_cmp, &one);
 	assert(pos != NULL && pos == rb_at(wrap, 4) && *(int *)pos == 1);
 

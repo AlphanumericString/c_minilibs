@@ -39,4 +39,9 @@ NO_COV void test_cm_rb_mirror_helpers(void) {
 	assert(rbi_off_at(&rb, 3, 2) == 1);
 	rb.mirrored = true;
 	assert(rbi_off_at(&rb, 3, 2) == 5);
+
+	rbi_adopt_storage(NULL, NULL);
+	rbi_adopt_storage(NULL, &rb);
+	rbi_adopt_storage(&rb, NULL);
+	assert(rb.array == &stored && rb.mirrored == true);
 }

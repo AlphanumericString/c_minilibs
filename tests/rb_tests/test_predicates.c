@@ -24,7 +24,7 @@ NO_COV static bool cb_pred_mutate(void *elem, void *arg) {
 		if (ctx->mode == RB_PRED_MUT_PUSH) {
 			int v = 6;
 
-			rb_push(ctx->rb, &v);
+			rb_push(ctx->rb, &v, NULL);
 		} else {
 			rb_drop(ctx->rb, 2);
 		}
@@ -41,7 +41,7 @@ NO_COV void test_cm_rb_count_if(void) {
 
 	rb_init(&rb, sizeof(int));
 	assert(rb_count_if(&rb, cb_gt, &arg) == 0);
-	rb_npush(&rb, arr, 5);
+	rb_npush(&rb, arr, 5, NULL);
 	assert(rb_count_if(&rb, cb_gt, &arg) == 3);
 
 	arg = 5;
@@ -53,9 +53,9 @@ NO_COV void test_cm_rb_count_if(void) {
 	heap = malloc(5 * sizeof(int));
 	assert(heap != NULL);
 	assert(rb_from_array(&wrap, heap, 5, sizeof(int)) != NULL);
-	rb_npush(&wrap, arr, 5);
+	rb_npush(&wrap, arr, 5, NULL);
 	assert(rb_drop(&wrap, 3) == true);
-	rb_npush(&wrap, arr, 3);
+	rb_npush(&wrap, arr, 3, NULL);
 	arg = 2;
 	assert(rb_count_if(&wrap, cb_gt, &arg) == 3);
 
@@ -72,7 +72,7 @@ NO_COV void test_cm_rb_any(void) {
 
 	rb_init(&rb, sizeof(int));
 	assert(rb_any(&rb, cb_gt, &arg) == false);
-	rb_npush(&rb, arr, 5);
+	rb_npush(&rb, arr, 5, NULL);
 	assert(rb_any(&rb, cb_gt, &arg) == true);
 
 	arg = 5;
@@ -84,9 +84,9 @@ NO_COV void test_cm_rb_any(void) {
 	heap = malloc(5 * sizeof(int));
 	assert(heap != NULL);
 	assert(rb_from_array(&wrap, heap, 5, sizeof(int)) != NULL);
-	rb_npush(&wrap, arr, 5);
+	rb_npush(&wrap, arr, 5, NULL);
 	assert(rb_drop(&wrap, 3) == true);
-	rb_npush(&wrap, arr, 1); // [4, 5, 1]
+	rb_npush(&wrap, arr, 1, NULL); // [4, 5, 1]
 	arg = 4;
 	assert(rb_any(&wrap, cb_gt, &arg) == true);
 
@@ -103,7 +103,7 @@ NO_COV void test_cm_rb_all(void) {
 
 	rb_init(&rb, sizeof(int));
 	assert(rb_all(&rb, cb_gt, &arg) == true);
-	rb_npush(&rb, arr, 5);
+	rb_npush(&rb, arr, 5, NULL);
 	assert(rb_all(&rb, cb_gt, &arg) == true);
 
 	arg = 2;
@@ -115,9 +115,9 @@ NO_COV void test_cm_rb_all(void) {
 	heap = malloc(5 * sizeof(int));
 	assert(heap != NULL);
 	assert(rb_from_array(&wrap, heap, 5, sizeof(int)) != NULL);
-	rb_npush(&wrap, arr, 5);
+	rb_npush(&wrap, arr, 5, NULL);
 	assert(rb_drop(&wrap, 3) == true);
-	rb_npush(&wrap, arr, 1); // [4, 5, 1]
+	rb_npush(&wrap, arr, 1, NULL); // [4, 5, 1]
 	arg = 0;
 	assert(rb_all(&wrap, cb_gt, &arg) == true);
 
@@ -134,7 +134,7 @@ NO_COV void test_cm_rb_none(void) {
 
 	rb_init(&rb, sizeof(int));
 	assert(rb_none(&rb, cb_gt, &arg) == true);
-	rb_npush(&rb, arr, 5);
+	rb_npush(&rb, arr, 5, NULL);
 	assert(rb_none(&rb, cb_gt, &arg) == true);
 
 	arg = 2;
@@ -146,9 +146,9 @@ NO_COV void test_cm_rb_none(void) {
 	heap = malloc(5 * sizeof(int));
 	assert(heap != NULL);
 	assert(rb_from_array(&wrap, heap, 5, sizeof(int)) != NULL);
-	rb_npush(&wrap, arr, 5);
+	rb_npush(&wrap, arr, 5, NULL);
 	assert(rb_drop(&wrap, 3) == true);
-	rb_npush(&wrap, arr, 1); // [4, 5, 1]
+	rb_npush(&wrap, arr, 1, NULL); // [4, 5, 1]
 	arg = 5;
 	assert(rb_none(&wrap, cb_gt, &arg) == true);
 
@@ -162,7 +162,7 @@ NO_COV void test_cm_rb_predicates_mutation(void) {
 	t_rb_pred_mut ctx;
 
 	rb_init(&rb, sizeof(int));
-	rb_npush(&rb, arr, 5);
+	rb_npush(&rb, arr, 5, NULL);
 
 	// insertions are re-anchored but not visited: the initial count is used
 	ctx = (t_rb_pred_mut){
@@ -175,7 +175,7 @@ NO_COV void test_cm_rb_predicates_mutation(void) {
 	// removing the current element stops the walk; count_if returns the
 	// partial count
 	rb_clr(&rb);
-	rb_npush(&rb, arr, 5);
+	rb_npush(&rb, arr, 5, NULL);
 	ctx = (t_rb_pred_mut){
 	    .rb = &rb, .mode = RB_PRED_MUT_DROP_CURRENT, .ret = true, .seen = 0};
 	assert(rb_count_if(&rb, cb_pred_mutate, &ctx) == 2);
@@ -185,7 +185,7 @@ NO_COV void test_cm_rb_predicates_mutation(void) {
 
 	// all/none cannot conclude on a partial walk
 	rb_clr(&rb);
-	rb_npush(&rb, arr, 5);
+	rb_npush(&rb, arr, 5, NULL);
 	ctx = (t_rb_pred_mut){
 	    .rb = &rb, .mode = RB_PRED_MUT_PUSH, .ret = true, .seen = 0};
 	assert(rb_all(&rb, cb_pred_mutate, &ctx) == true);
@@ -193,7 +193,7 @@ NO_COV void test_cm_rb_predicates_mutation(void) {
 	assert(rb_size(rb) == 6);
 
 	rb_clr(&rb);
-	rb_npush(&rb, arr, 5);
+	rb_npush(&rb, arr, 5, NULL);
 	ctx = (t_rb_pred_mut){
 	    .rb = &rb, .mode = RB_PRED_MUT_DROP_CURRENT, .ret = true, .seen = 0};
 	assert(rb_all(&rb, cb_pred_mutate, &ctx) == false);
@@ -201,7 +201,7 @@ NO_COV void test_cm_rb_predicates_mutation(void) {
 	assert(rb_size(rb) == 3);
 
 	rb_clr(&rb);
-	rb_npush(&rb, arr, 5);
+	rb_npush(&rb, arr, 5, NULL);
 	ctx = (t_rb_pred_mut){
 	    .rb = &rb, .mode = RB_PRED_MUT_DROP_CURRENT, .ret = false, .seen = 0};
 	assert(rb_none(&rb, cb_pred_mutate, &ctx) == false);
@@ -209,7 +209,7 @@ NO_COV void test_cm_rb_predicates_mutation(void) {
 	assert(rb_size(rb) == 3);
 
 	rb_clr(&rb);
-	rb_npush(&rb, arr, 5);
+	rb_npush(&rb, arr, 5, NULL);
 	ctx = (t_rb_pred_mut){
 	    .rb = &rb, .mode = RB_PRED_MUT_DROP_CURRENT, .ret = false, .seen = 0};
 	assert(rb_any(&rb, cb_pred_mutate, &ctx) == false);

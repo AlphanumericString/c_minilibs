@@ -9,7 +9,7 @@ NO_COV void test_cm_rb_at(void) {
 	int     arr[3] = {1, 2, 3};
 
 	rb_init(&rb, sizeof(int));
-	rb_npush(&rb, arr, 3);
+	rb_npush(&rb, arr, 3, NULL);
 
 	assert(rb_at(rb, 1) != NULL);
 	assert(*(int *)rb_at(rb, 1) == 2);
@@ -37,7 +37,7 @@ NO_COV void test_cm_rb_nat(void) {
 	assert(arr != NULL && out != NULL);
 	for (size_t i = 0; i < cap; i++)
 		arr[i] = (int)i + 1;
-	rb_npush(&rb, arr, cap);
+	rb_npush(&rb, arr, cap, NULL);
 
 	assert(rb.o_pos == 0);
 	bzero(out, sizeof(int) * (cap + 2));
@@ -88,7 +88,7 @@ NO_COV void test_cm_rb_front(void) {
 
 	rb_init(&rb, sizeof(int));
 	assert(rb_front(&rb) == NULL);
-	rb_npush(&rb, arr, 4);
+	rb_npush(&rb, arr, 4, NULL);
 	assert(rb_front(&rb) == rb_at(rb, 0));
 	assert(*(int *)rb_front(&rb) == 1);
 
@@ -103,9 +103,9 @@ NO_COV void test_cm_rb_front(void) {
 	heap = malloc(4 * sizeof(int));
 	assert(heap != NULL);
 	assert(rb_from_array(&wrap, heap, 4, sizeof(int)) != NULL);
-	rb_npush(&wrap, arr, 4);
+	rb_npush(&wrap, arr, 4, NULL);
 	assert(rb_drop(&wrap, 2) == true);
-	rb_npush(&wrap, more, 2);
+	rb_npush(&wrap, more, 2, NULL);
 	assert(*(int *)rb_front(&wrap) == 3);
 
 	rb_destroy(&wrap);
@@ -124,7 +124,7 @@ NO_COV void test_cm_rb_back(void) {
 
 	rb_init(&rb, sizeof(int));
 	assert(rb_back(&rb) == NULL);
-	rb_npush(&rb, arr, 4);
+	rb_npush(&rb, arr, 4, NULL);
 	assert(rb_back(&rb) == rb_at(rb, 3));
 	assert(*(int *)rb_back(&rb) == 4);
 
@@ -132,9 +132,9 @@ NO_COV void test_cm_rb_back(void) {
 	heap = malloc(4 * sizeof(int));
 	assert(heap != NULL);
 	assert(rb_from_array(&wrap, heap, 4, sizeof(int)) != NULL);
-	rb_npush(&wrap, arr, 4);
+	rb_npush(&wrap, arr, 4, NULL);
 	assert(rb_drop(&wrap, 2) == true);
-	rb_npush(&wrap, more, 2);
+	rb_npush(&wrap, more, 2, NULL);
 	assert(*(int *)rb_back(&wrap) == 6);
 
 	rb_destroy(&wrap);
@@ -165,7 +165,7 @@ NO_COV void test_cm_rb_peek_back(void) {
 	assert(out == 0);
 	assert(rb_peek_back(&rb, NULL) == NULL);
 
-	rb_npush(&rb, arr, 4);
+	rb_npush(&rb, arr, 4, NULL);
 	out = 0;
 	assert(rb_peek_back(&rb, &out) == rb_at(rb, 3));
 	assert(out == 4);
@@ -176,9 +176,9 @@ NO_COV void test_cm_rb_peek_back(void) {
 	heap = malloc(4 * sizeof(int));
 	assert(heap != NULL);
 	assert(rb_from_array(&wrap, heap, 4, sizeof(int)) != NULL);
-	rb_npush(&wrap, arr, 4);
+	rb_npush(&wrap, arr, 4, NULL);
 	assert(rb_drop(&wrap, 2) == true);
-	rb_npush(&wrap, more, 2);
+	rb_npush(&wrap, more, 2, NULL);
 	out = 0;
 	assert(rb_peek_back(&wrap, &out) == rb_at(wrap, 3));
 	assert(out == 6);

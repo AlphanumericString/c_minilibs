@@ -16,7 +16,7 @@ NO_COV void test_cm_rb_to_array(void) {
 	rb_init(&rb, sizeof(int));
 	assert(rb_to_array(&rb) == NULL);
 
-	rb_npush(&rb, arr, 4);
+	rb_npush(&rb, arr, 4, NULL);
 	out = rb_to_array(&rb);
 	assert(out != NULL);
 	assert(out[0] == 1 && out[1] == 2 && out[2] == 3 && out[3] == 4);
@@ -26,9 +26,9 @@ NO_COV void test_cm_rb_to_array(void) {
 	heap = malloc(4 * sizeof(int));
 	assert(heap != NULL);
 	assert(rb_from_array(&wrap, heap, 4, sizeof(int)) != NULL);
-	rb_npush(&wrap, arr, 4);
+	rb_npush(&wrap, arr, 4, NULL);
 	assert(rb_drop(&wrap, 2) == true);
-	rb_npush(&wrap, more, 2);
+	rb_npush(&wrap, more, 2, NULL);
 	out = rb_to_array(&wrap);
 	assert(out != NULL);
 	assert(out[0] == 3 && out[1] == 4 && out[2] == 5 && out[3] == 6);
@@ -73,7 +73,7 @@ NO_COV void test_cm_rb_to_loc_array(void) {
 	assert(rb_to_loc_array(&rb, out) == out);
 	assert(out[0] == 42 && out[5] == 42);
 
-	rb_npush(&rb, arr, 4);
+	rb_npush(&rb, arr, 4, NULL);
 	assert(rb_to_loc_array(&rb, out) == out);
 	assert(out[0] == 1 && out[1] == 2 && out[2] == 3 && out[3] == 4);
 	assert(out[4] == 42 && out[5] == 42);
@@ -82,9 +82,9 @@ NO_COV void test_cm_rb_to_loc_array(void) {
 	heap = malloc(4 * sizeof(int));
 	assert(heap != NULL);
 	assert(rb_from_array(&wrap, heap, 4, sizeof(int)) != NULL);
-	rb_npush(&wrap, arr, 4);
+	rb_npush(&wrap, arr, 4, NULL);
 	assert(rb_drop(&wrap, 2) == true);
-	rb_npush(&wrap, more, 2);
+	rb_npush(&wrap, more, 2, NULL);
 	assert(rb_to_loc_array(&wrap, out) == out);
 	assert(out[0] == 3 && out[1] == 4 && out[2] == 5 && out[3] == 6);
 

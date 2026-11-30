@@ -13,9 +13,9 @@ NO_COV void test_cm_rb_full(void) {
 
 	assert(rb_full(rb) == false);
 	for (i = 0; i < cap - 1; i++)
-		rb_push(&rb, &val);
+		rb_push(&rb, &val, NULL);
 	assert(rb_full(rb) == false);
-	rb_push(&rb, &val);
+	rb_push(&rb, &val, NULL);
 	assert(rb_full(rb) == true);
 
 	rb_destroy(&rb);
@@ -29,7 +29,7 @@ NO_COV void test_cm_rb_empty(void) {
 	rb_init(&rb, sizeof(int));
 
 	assert(rb_empty(rb) == true);
-	rb_push(&rb, &val);
+	rb_push(&rb, &val, NULL);
 	assert(rb_empty(rb) == false);
 
 	rb_destroy(&rb);
@@ -43,9 +43,9 @@ NO_COV void test_cm_rb_size(void) {
 	rb_init(&rb, sizeof(int));
 
 	assert(rb_size(rb) == 0);
-	rb_push(&rb, &val);
+	rb_push(&rb, &val, NULL);
 	assert(rb_size(rb) == 1);
-	rb_push(&rb, &val);
+	rb_push(&rb, &val, NULL);
 	assert(rb_size(rb) == 2);
 
 	rb_destroy(&rb);
@@ -84,7 +84,7 @@ NO_COV void test_cm_rb_remaining_space(void) {
 	cap = rb_capacity(rb);
 
 	assert(rb_remaining_space(rb) == cap);
-	rb_push(&rb, &val);
+	rb_push(&rb, &val, NULL);
 	assert(rb_remaining_space(rb) == cap - 1);
 
 	rb_destroy(&rb);

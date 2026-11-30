@@ -7,8 +7,8 @@ NO_COV void test_cm_rb_drop(void) {
 	int     val = 42;
 
 	rb_init(&rb, sizeof(int));
-	rb_push(&rb, &val);
-	rb_push(&rb, &val);
+	rb_push(&rb, &val, NULL);
+	rb_push(&rb, &val, NULL);
 
 	assert(rb_drop(&rb, 1) == true);
 	assert(rb_size(rb) == 1);
@@ -27,8 +27,8 @@ NO_COV void test_cm_rb_pop(void) {
 	void   *p, *p2;
 
 	rb_init(&rb, sizeof(int));
-	rb_push(&rb, &val1);
-	rb_push(&rb, &val2);
+	rb_push(&rb, &val1, NULL);
+	rb_push(&rb, &val2, NULL);
 
 	p = rb_at(rb, 0);
 	assert(rb_pop(&rb, &out) == p && p != NULL);
@@ -59,9 +59,9 @@ NO_COV void test_cm_rb_npop(void) {
 	void   *p;
 
 	rb_init(&rb, sizeof(int));
-	rb_push(&rb, &val1);
-	rb_push(&rb, &val2);
-	rb_push(&rb, &val3);
+	rb_push(&rb, &val1, NULL);
+	rb_push(&rb, &val2, NULL);
+	rb_push(&rb, &val3, NULL);
 
 	p = rb_at(rb, 0);
 	assert(rb_npop(&rb, 2, out) == p && p != NULL);
@@ -88,7 +88,7 @@ NO_COV void test_cm_rb_peek(void) {
 	void   *p;
 
 	rb_init(&rb, sizeof(int));
-	rb_push(&rb, &val1);
+	rb_push(&rb, &val1, NULL);
 
 	out = 0;
 	p   = rb_at(rb, 0);

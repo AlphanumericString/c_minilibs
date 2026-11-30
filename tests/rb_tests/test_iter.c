@@ -8,7 +8,7 @@ static void fill_seq(t_cm_rb *rb, size_t n) {
 
 	for (i = 0; i < n; i++) {
 		int v = (int)i + 1;
-		rb_push(rb, &v);
+		rb_push(rb, &v, NULL);
 	}
 }
 
@@ -16,7 +16,7 @@ static void reset_five(t_cm_rb *rb) {
 	int vals[5] = {1, 2, 3, 4, 5};
 
 	rb_clr(rb);
-	rb_npush(rb, vals, 5);
+	rb_npush(rb, vals, 5, NULL);
 }
 
 static size_t build_wrapped(t_cm_rb *rb, bool magic) {
@@ -395,7 +395,7 @@ NO_COV void test_cm_rb_iter_shift(void) {
 	assert(rb_iter(&rb, 0, (size_t)-1, &it) == true);
 	assert(it == rb_at(rb, 0));
 	extra = 6;
-	rb_push(&rb, &extra);
+	rb_push(&rb, &extra, NULL);
 	assert(rb_iter(&rb, 0, (size_t)-1, &it) == true);
 	assert(it == rb_at(rb, 1));
 	last = *(int *)it;

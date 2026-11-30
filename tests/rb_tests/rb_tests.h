@@ -58,6 +58,7 @@ void test_cm_rb_free(void);
 void test_cm_rb_destroy(void);
 void test_cm_rb_clr(void);
 
+void test_cm_rb_is_valid(void);
 void test_cm_rb_full(void);
 void test_cm_rb_empty(void);
 void test_cm_rb_size(void);
@@ -72,6 +73,8 @@ void test_cm_rb_npeek(void);
 
 void test_cm_rb_push(void);
 void test_cm_rb_npush(void);
+void test_cm_rb_push_evict(void);
+void test_cm_rb_npush_evict(void);
 void test_cm_rb_push_safe(void);
 void test_cm_rb_npush_safe(void);
 
@@ -122,6 +125,10 @@ void test_cm_rb_map(void);
 void test_cm_rb_nmap(void);
 
 void test_cm_rb_grow(void);
+void test_cm_rb_grow_in_place(void);
+void test_cm_rb_resize(void);
+void test_cm_rb_shrink(void);
+void test_cm_rb_shrink_magic(void);
 
 void test_cm_rb_is_magic(void);
 void test_cm_rb_magic_alias(void);

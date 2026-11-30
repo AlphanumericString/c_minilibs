@@ -54,7 +54,7 @@ t_cm_rb *rb_dup(const t_cm_rb *src) {
 	if (count) rbi_copy_out(src, rbi_opos_get(src), count, dst->array);
 	rbi_opos_set(dst, 0);
 	rbi_count_set(dst, count);
-	rbi_ipos_set(dst, count);
+	rbi_ipos_set(dst, rbi_wrap(dst, count));
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__RB_LOG_SUCCESS)
 	return (dst);
 }

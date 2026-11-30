@@ -82,11 +82,12 @@ general todo for the project
 
 ### rb
 - [>] new functions (parity with the `da` module) [warning: skip in-place array-modifying functions such as filter; we don't want to touch the insertion head nor the output head.]
-  - [ ] public `rb_is_valid`, in-place `rb_resize` / `rb_shrink`
-  - [ ] `rb_grow_in_place` convenience (swap/free the new buffer internally)
+  - [x] public `rb_is_valid`, in-place `rb_resize` / `rb_shrink` / `rb_shrink_min`
+  - [x] `rb_grow_in_place` convenience (swap/free the new buffer internally)
 - [:] features
   - [ ] MPMC blocking push/pop with condition variables (the atomic build is currently SPSC lock-free)
-  - [ ] eviction reporting from `rb_push` (overwrite is currently silent)
+  - [x] eviction reporting from `rb_push` / `rb_npush` (optional `out_count`)
+  - [ ] optional `rb_lock` / `rb_unlock` helpers to guard the quiescent-only structural mutations (`rb_resize`, `rb_shrink*`, `rb_grow_in_place`) in atomic builds
   - [:] `rb_rotate` and in-place logical reverse
   - [:] optional scatter/gather helpers for multi-buffer push/pop
 

@@ -7,7 +7,7 @@ NO_COV void test_cm_rb_apply(void) {
 	int     arr[3] = {1, 2, 3};
 
 	rb_init(&rb, sizeof(int));
-	rb_npush(&rb, arr, 3);
+	rb_npush(&rb, arr, 3, NULL);
 
 	assert(rb_apply(&rb, cb_add_one, NULL) == true);
 	assert(*(int *)rb_at(rb, 0) == 2);
@@ -26,13 +26,13 @@ NO_COV void test_cm_rb_naplly(void) {
 	int     out    = 0;
 
 	rb_init(&rb, sizeof(int));
-	rb_npush(&rb, arr, 3);
+	rb_npush(&rb, arr, 3, NULL);
 
 	assert(rb_napply(&rb, 2, cb_add_one, NULL) == true);
 	assert(*(int *)rb_pop(&rb, &out) == 2);
 	assert(*(int *)rb_pop(&rb, &out) == 3);
 	assert(*(int *)rb_pop(&rb, &out) == 3);
-	rb_npush(&rb, arr, 3);
+	rb_npush(&rb, arr, 3, NULL);
 	assert(rb_napply(&rb, 2, cb_false, NULL) == false);
 	assert(rb_napply(&rb, 1, NULL, NULL) == false);
 	assert(rb_napply(NULL, 1, cb_add_one, NULL) == false);
@@ -47,7 +47,7 @@ NO_COV void test_cm_rb_apply_it(void) {
 	t_cm_rb     bad    = {0};
 
 	rb_init(&rb, sizeof(int));
-	rb_npush(&rb, arr, 5);
+	rb_npush(&rb, arr, 5, NULL);
 
 	ctx = (t_rb_it_ctx){0};
 	assert(rb_apply_it(&rb, cb_it_collect, &ctx) == true);
@@ -86,7 +86,7 @@ NO_COV void test_cm_rb_napply_it(void) {
 	size_t      count;
 
 	rb_init(&rb, sizeof(int));
-	rb_npush(&rb, arr, 5);
+	rb_npush(&rb, arr, 5, NULL);
 
 	i_pos = rb.i_pos;
 	o_pos = rb.o_pos;

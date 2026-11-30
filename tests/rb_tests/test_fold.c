@@ -26,7 +26,7 @@ NO_COV static void *cb_fold_mutate(void *elem, void *arg) {
 		if (ctx->seen == 2) {
 			int v = 6;
 
-			rb_push(ctx->rb, &v);
+			rb_push(ctx->rb, &v, NULL);
 		}
 		break;
 	case RB_FOLD_MUT_DROP_CURRENT:
@@ -57,7 +57,7 @@ NO_COV static void check_wrapped_fold(bool magic) {
 	cap = rb_capacity(rb);
 	for (i = 0; i < cap; i++) {
 		int v = (int)i + 1;
-		rb_push(&rb, &v);
+		rb_push(&rb, &v, NULL);
 	}
 	rb.o_pos = rb.nb_max - 2;
 
@@ -87,7 +87,7 @@ NO_COV void test_cm_rb_fold(void) {
 	size_t  count;
 
 	rb_init(&rb, sizeof(int));
-	rb_npush(&rb, arr, 5);
+	rb_npush(&rb, arr, 5, NULL);
 
 	i_pos = rb.i_pos;
 	o_pos = rb.o_pos;
@@ -125,7 +125,7 @@ NO_COV void test_cm_rb_fold_mutation(void) {
 	// an insertion is observed by the iterator but the fold stops at the
 	// initial element count
 	rb_init(&rb, sizeof(int));
-	rb_npush(&rb, arr, 5);
+	rb_npush(&rb, arr, 5, NULL);
 	ctx = (t_rb_fold_mut){.rb = &rb, .mode = RB_FOLD_MUT_PUSH};
 	assert(rb_fold(&rb, cb_fold_mutate, &ctx) == &ctx);
 	assert(ctx.sum == 15);
@@ -134,7 +134,7 @@ NO_COV void test_cm_rb_fold_mutation(void) {
 
 	// removing the current element stops the fold instead of reading it again
 	rb_clr(&rb);
-	rb_npush(&rb, arr, 5);
+	rb_npush(&rb, arr, 5, NULL);
 	ctx = (t_rb_fold_mut){.rb = &rb, .mode = RB_FOLD_MUT_DROP_CURRENT};
 	assert(rb_fold(&rb, cb_fold_mutate, &ctx) == &ctx);
 	assert(ctx.sum == 3);
@@ -143,7 +143,7 @@ NO_COV void test_cm_rb_fold_mutation(void) {
 
 	// destroying the backing array stops the walk cleanly
 	rb_clr(&rb);
-	rb_npush(&rb, arr, 5);
+	rb_npush(&rb, arr, 5, NULL);
 	ctx = (t_rb_fold_mut){.rb = &rb, .mode = RB_FOLD_MUT_DESTROY};
 	assert(rb_fold(&rb, cb_fold_mutate, &ctx) == &ctx);
 	assert(ctx.sum == 1);
@@ -160,7 +160,7 @@ NO_COV void test_cm_rb_nfold(void) {
 	t_cm_rb partial = {0};
 
 	rb_init(&rb, sizeof(int));
-	rb_npush(&rb, arr, 5);
+	rb_npush(&rb, arr, 5, NULL);
 
 	sum = 0;
 	assert(rb_nfold(&rb, 1, cb_merger, &sum) == &sum);
@@ -205,7 +205,7 @@ NO_COV void test_cm_rb_reduce(void) {
 	t_cm_rb bad = {0};
 
 	rb_init(&rb, sizeof(int));
-	rb_npush(&rb, arr, 5);
+	rb_npush(&rb, arr, 5, NULL);
 
 	alloc_set_call_limit(0);
 	assert(rb_reduce(&rb, cb_merger) == NULL);
@@ -236,7 +236,7 @@ NO_COV void test_cm_rb_nreduce(void) {
 	t_cm_rb partial = {0};
 
 	rb_init(&rb, sizeof(int));
-	rb_npush(&rb, arr, 5);
+	rb_npush(&rb, arr, 5, NULL);
 
 	res = rb_nreduce(&rb, 3, cb_merger);
 	assert(res != NULL);
