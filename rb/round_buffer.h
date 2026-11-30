@@ -71,6 +71,24 @@ typedef struct s_cm_rb_sync {
 /**
  * \typedef t_cm_rb
  * \brief t_cm_rb represents a round buffer.
+ *
+ * The capacity is stored in two units on purpose:
+ * - nb_max is the usable capacity in elements. It drives all the index and
+ *   wrap arithmetic, so the hot paths never divide by sz_e.
+ * - map_size is the exact byte length of one mmap window. It is only used to
+ *   release a magic buffer and is page rounded, so it is NOT nb_max * sz_e:
+ *   the page tail below one element is unusable.
+ *
+ * Invariants:
+ * - plain buffer (malloc or rb_from_array): mirrored == false, map_size == 0,
+ *   nb_max is the exact element capacity.
+ * - magic buffer: mirrored == true, map_size > 0 and is a whole number of
+ *   pages, nb_max == map_size / sz_e (integer division), so the window always
+ *   holds nb_max elements and map_size - nb_max * sz_e bytes are unused.
+ *   array is mapped twice back to back, the second window aliasing the first.
+ * - nb_max > 0 and count, i_pos and o_pos are all <= nb_max (strictly < for
+ *   the positions).
+ *
  * \param array the raw buffer pointer
  * \param nb_max number max of elements in the array
  * \param sz_e size of elements in the array

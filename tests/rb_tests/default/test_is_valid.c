@@ -44,6 +44,16 @@ NO_COV void test_cm_rb_is_valid(void) {
 	bad.mirrored = false;
 	assert(rb_is_valid(&bad) == false);
 
+	// a magic window too small to hold nb_max elements is rejected
+	bad          = rb;
+	bad.map_size = bad.sz_e;
+	assert(rb_is_valid(&bad) == false);
+
+	// the smallest window that holds nb_max elements is accepted
+	bad          = rb;
+	bad.map_size = bad.nb_max * bad.sz_e;
+	assert(rb_is_valid(&bad) == true);
+
 	rb_npush(&rb, vals, 3, NULL);
 	assert(rb_is_valid(&rb) == true);
 	rb_destroy(&rb);

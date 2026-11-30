@@ -12,7 +12,7 @@
  * \note the fixed stack scratch keeps the swap allocation free for any element
  * size; rbi_head_off handles the magic and the plain wrapping paths
  * \ingroup rb_internals
- **/
+**/
 static void rbi_swap_elem(const t_cm_rb *rb, size_t i, size_t j) {
 	unsigned char *a;
 	unsigned char *b;
@@ -41,7 +41,7 @@ static void rbi_swap_elem(const t_cm_rb *rb, size_t i, size_t j) {
  * \param first first logical index of the range
  * \param last end logical index of the range, exclusive
  * \ingroup rb_internals
- **/
+**/
 static void rbi_reverse_range(const t_cm_rb *rb, size_t first, size_t last) {
 	size_t i;
 	size_t j;
@@ -59,7 +59,7 @@ static void rbi_reverse_range(const t_cm_rb *rb, size_t first, size_t last) {
  * \param shift non-zero number of positions to rotate, smaller than count
  * \note triple reverse: O(count) swaps and O(1) extra memory
  * \ingroup rb_internals
- **/
+**/
 static void rbi_rotate_left(const t_cm_rb *rb, size_t count, size_t shift) {
 	rbi_reverse_range(rb, 0, shift);
 	rbi_reverse_range(rb, shift, count);
@@ -77,7 +77,7 @@ static void rbi_rotate_left(const t_cm_rb *rb, size_t count, size_t shift) {
  * \warning this mutates the element order: call it only while the buffer is
  * quiescent, or under rb_lock in the threaded build
  * \ingroup rb
- **/
+**/
 bool rb_rotate(const t_cm_rb *rb, size_t n) {
 	size_t count;
 	size_t shift;
@@ -108,7 +108,7 @@ bool rb_rotate(const t_cm_rb *rb, size_t n) {
  * \warning this mutates the element order: call it only while the buffer is
  * quiescent, or under rb_lock in the threaded build
  * \ingroup rb
- **/
+**/
 bool rb_rotate_right(const t_cm_rb *rb, size_t n) {
 	size_t count;
 	size_t shift;
@@ -137,7 +137,7 @@ bool rb_rotate_right(const t_cm_rb *rb, size_t n) {
  * \warning this mutates the element order: call it only while the buffer is
  * quiescent, or under rb_lock in the threaded build
  * \ingroup rb
- **/
+**/
 bool rb_reverse(const t_cm_rb *rb) {
 	if (!rb_is_valid(rb)) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__RB_LOG_EARG)
