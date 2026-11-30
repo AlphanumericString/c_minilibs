@@ -114,6 +114,13 @@ NO_COV void test_cm_rb_shrink(void) {
 	alloc_set_call_limit(ALLOC_DFT_LIMIT);
 	assert(rb_capacity(rb) == 8);
 	assert(rb_size(rb) == 4);
+	alloc_set_call_limit(0);
+	assert(rb_shrink_min(&rb, 2) == false);
+	alloc_set_call_limit(ALLOC_DFT_LIMIT);
+	assert(rb_capacity(rb) == 8);
+	assert(rb_size(rb) == 4);
+	assert(*(int *)rb_at(rb, 0) == 1);
+	assert(*(int *)rb_at(rb, 3) == 4);
 	rb_destroy(&rb);
 }
 

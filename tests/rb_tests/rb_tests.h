@@ -148,4 +148,11 @@ void test_cm_rb_block_timed(void);
 void test_cm_rb_block_mpmc(void);
 void test_cm_rb_lock_helpers(void);
 void test_cm_rb_block_init_fail(void);
+void test_cm_rb_sync_edges(void);
+void test_cm_rb_block_args(void);
+void test_cm_rb_block_untimed(void);
+void test_cm_rb_block_null_timeout(void);
+void test_cm_rb_wait_fail(void);
+void test_cm_rb_threaded_alloc_fail(void);
+void test_cm_rb_no_sync(void);
 #endif

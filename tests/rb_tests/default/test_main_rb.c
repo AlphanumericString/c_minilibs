@@ -126,6 +126,13 @@ NO_COV int main(void) {
 	test_cm_rb_block_mpmc();
 	test_cm_rb_lock_helpers();
 	test_cm_rb_block_init_fail();
+	test_cm_rb_sync_edges();
+	test_cm_rb_block_args();
+	test_cm_rb_block_untimed();
+	test_cm_rb_block_null_timeout();
+	test_cm_rb_wait_fail();
+	test_cm_rb_threaded_alloc_fail();
+	test_cm_rb_no_sync();
 #endif
 
 	CM_LOG(C_MINI__LEVEL_ALWAYS, "All RB tests completed successfully.", )

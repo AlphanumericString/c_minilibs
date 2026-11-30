@@ -31,6 +31,12 @@ extern size_t nb_pthread_cond_init;
 extern size_t pthread_cond_init_limit;
 extern size_t nb_pthread_mutex_init;
 extern size_t pthread_mutex_init_limit;
+extern size_t nb_pthread_condattr_init;
+extern size_t pthread_condattr_init_limit;
+extern size_t nb_pthread_condattr_setclock;
+extern size_t pthread_condattr_setclock_limit;
+extern size_t nb_pthread_cond_wait;
+extern size_t pthread_cond_wait_limit;
 
 // mapping primitive budgets for the magic round buffer tests
 extern size_t nb_shm_open;
@@ -58,6 +64,11 @@ NO_COV int __wrap_pthread_cond_init(pthread_cond_t           *cond,
                                     const pthread_condattr_t *attr);
 NO_COV int __wrap_pthread_mutex_init(pthread_mutex_t           *mutex,
                                      const pthread_mutexattr_t *attr);
+NO_COV int __wrap_pthread_condattr_init(pthread_condattr_t *attr);
+NO_COV int __wrap_pthread_condattr_setclock(pthread_condattr_t *attr,
+                                            clockid_t           clock_id);
+NO_COV int __wrap_pthread_cond_wait(pthread_cond_t  *cond,
+                                    pthread_mutex_t *mutex);
 NO_COV int __wrap_shm_open(const char *name, int oflag, mode_t mode);
 NO_COV int __wrap_ftruncate(int fd, off_t length);
 NO_COV void *__wrap_mmap(void *addr, size_t length, int prot, int flags, int fd,
@@ -72,6 +83,9 @@ NO_COV void  clock_clear_fake_time(void);
 NO_COV void  pthread_create_set_call_limit(size_t lim);
 NO_COV void  pthread_cond_init_set_call_limit(size_t lim);
 NO_COV void  pthread_mutex_init_set_call_limit(size_t lim);
+NO_COV void  pthread_condattr_init_set_call_limit(size_t lim);
+NO_COV void  pthread_condattr_setclock_set_call_limit(size_t lim);
+NO_COV void  pthread_cond_wait_set_call_limit(size_t lim);
 NO_COV void  shm_open_set_call_limit(size_t lim);
 NO_COV void  ftruncate_set_call_limit(size_t lim);
 NO_COV void  mmap_set_call_limit(size_t lim);
@@ -87,12 +101,18 @@ size_t alloc_limit = ALLOC_DFT_LIMIT;
 int             fake_clock_enabled = 0;
 struct timespec fake_clock         = {0, 0};
 
-size_t nb_pthread_create        = 0;
-size_t pthread_create_limit     = PTHREAD_DFT_LIMIT;
-size_t nb_pthread_cond_init     = 0;
-size_t pthread_cond_init_limit  = PTHREAD_DFT_LIMIT;
-size_t nb_pthread_mutex_init    = 0;
-size_t pthread_mutex_init_limit = PTHREAD_DFT_LIMIT;
+size_t nb_pthread_create               = 0;
+size_t pthread_create_limit            = PTHREAD_DFT_LIMIT;
+size_t nb_pthread_cond_init            = 0;
+size_t pthread_cond_init_limit         = PTHREAD_DFT_LIMIT;
+size_t nb_pthread_mutex_init           = 0;
+size_t pthread_mutex_init_limit        = PTHREAD_DFT_LIMIT;
+size_t nb_pthread_condattr_init        = 0;
+size_t pthread_condattr_init_limit     = PTHREAD_DFT_LIMIT;
+size_t nb_pthread_condattr_setclock    = 0;
+size_t pthread_condattr_setclock_limit = PTHREAD_DFT_LIMIT;
+size_t nb_pthread_cond_wait            = 0;
+size_t pthread_cond_wait_limit         = PTHREAD_DFT_LIMIT;
 
 size_t nb_shm_open     = 0;
 size_t shm_open_limit  = SIZE_MAX;
@@ -113,6 +133,11 @@ extern int __real_pthread_cond_init(pthread_cond_t           *cond,
                                     const pthread_condattr_t *attr);
 extern int __real_pthread_mutex_init(pthread_mutex_t           *mutex,
                                      const pthread_mutexattr_t *attr);
+extern int __real_pthread_condattr_init(pthread_condattr_t *attr);
+extern int __real_pthread_condattr_setclock(pthread_condattr_t *attr,
+                                            clockid_t           clock_id);
+extern int __real_pthread_cond_wait(pthread_cond_t  *cond,
+                                    pthread_mutex_t *mutex);
 extern int __real_shm_open(const char *name, int oflag, mode_t mode);
 extern int __real_ftruncate(int fd, off_t length);
 extern void *__real_mmap(void *addr, size_t length, int prot, int flags, int fd,
@@ -137,6 +162,25 @@ NO_COV int __wrap_pthread_mutex_init(pthread_mutex_t           *mutex,
 	nb_pthread_mutex_init++;
 	return __real_pthread_mutex_init(mutex, attr);
 }
+NO_COV int __wrap_pthread_condattr_init(pthread_condattr_t *attr) {
+	if (nb_pthread_condattr_init >= pthread_condattr_init_limit)
+		return (EAGAIN);
+	nb_pthread_condattr_init++;
+	return __real_pthread_condattr_init(attr);
+}
+NO_COV int __wrap_pthread_condattr_setclock(pthread_condattr_t *attr,
+                                            clockid_t           clock_id) {
+	if (nb_pthread_condattr_setclock >= pthread_condattr_setclock_limit)
+		return (EAGAIN);
+	nb_pthread_condattr_setclock++;
+	return __real_pthread_condattr_setclock(attr, clock_id);
+}
+NO_COV int __wrap_pthread_cond_wait(pthread_cond_t  *cond,
+                                    pthread_mutex_t *mutex) {
+	if (nb_pthread_cond_wait >= pthread_cond_wait_limit) return (EAGAIN);
+	nb_pthread_cond_wait++;
+	return __real_pthread_cond_wait(cond, mutex);
+}
 NO_COV void pthread_create_set_call_limit(size_t lim) {
 	pthread_create_limit = lim;
 	nb_pthread_create    = 0;
@@ -148,6 +192,18 @@ NO_COV void pthread_cond_init_set_call_limit(size_t lim) {
 NO_COV void pthread_mutex_init_set_call_limit(size_t lim) {
 	pthread_mutex_init_limit = lim;
 	nb_pthread_mutex_init    = 0;
+}
+NO_COV void pthread_condattr_init_set_call_limit(size_t lim) {
+	pthread_condattr_init_limit = lim;
+	nb_pthread_condattr_init    = 0;
+}
+NO_COV void pthread_condattr_setclock_set_call_limit(size_t lim) {
+	pthread_condattr_setclock_limit = lim;
+	nb_pthread_condattr_setclock    = 0;
+}
+NO_COV void pthread_cond_wait_set_call_limit(size_t lim) {
+	pthread_cond_wait_limit = lim;
+	nb_pthread_cond_wait    = 0;
 }
 
 NO_COV int __wrap_shm_open(const char *name, int oflag, mode_t mode) {

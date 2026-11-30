@@ -44,6 +44,8 @@ override TLINKER_FLAGS	:= \
 		-Wl,--wrap=malloc -Wl,--wrap=calloc -Wl,--wrap=realloc \
 		-Wl,--wrap=clock_gettime -Wl,--wrap=pthread_create \
 		-Wl,--wrap=pthread_cond_init -Wl,--wrap=pthread_mutex_init \
+		-Wl,--wrap=pthread_condattr_init -Wl,--wrap=pthread_condattr_setclock \
+		-Wl,--wrap=pthread_cond_wait \
 		-Wl,--wrap=shm_open -Wl,--wrap=ftruncate -Wl,--wrap=mmap \
 		-Wl,--wrap=sysconf
 
@@ -120,8 +122,11 @@ endif
 
 # tests deliberately hand uninitialized payloads to the *_init() wrappers, so
 # silence clang's const-pointer false positive for this build only.
+# atomic profile counters keep branch coverage deterministic for the threaded
+# test binaries.
 TFLAGS	?= $(filter-out -O2 -O3 -O1, $(CFLAGS))	-O0 -I./	\
-			-fprofile-instr-generate -ftest-coverage -fcoverage-mapping \
+			-fprofile-instr-generate -fprofile-update=atomic	\
+			-ftest-coverage -fcoverage-mapping					\
 			-fno-inline -fno-inline-functions -DC_MINI__TESTS		\
 			-Wno-uninitialized-const-pointer
 # optional compile-time path: set to 1 to build the da tests with auto-shrink on
@@ -130,7 +135,8 @@ ifeq ($(DA_AUTO_SHRINK), 1)
 	TFLAGS += -DC_MINI__DA_AUTO_SHRINK
 endif
 VGFLAGS		?= $(filter-out -fprofile-instr-generate -ftest-coverage \
-				-fcoverage-mapping -DC_MINI__DEBUG_LEVEL=0,$(TFLAGS)) \
+				-fcoverage-mapping -fprofile-update=atomic \
+				-DC_MINI__DEBUG_LEVEL=0,$(TFLAGS)) \
 				-g3 -DC_MINI__TESTS -DC_MINI__DEBUG_LEVEL=99
 ## per-test valgrind timeout, prevents a stuck threaded test from hanging CI
 VTIMEOUT	?= 10m

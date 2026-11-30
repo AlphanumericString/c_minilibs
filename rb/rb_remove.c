@@ -35,7 +35,6 @@ static void *rbi_pop_locked(t_cm_rb *rb, void *elem_out) {
 static void *rbi_npop_locked(t_cm_rb *rb, size_t n, void *elem_out) {
 	void *return_val;
 
-	if (!n) return (NULL);
 	if (n > rb_size(*rb)) n = rb_size(*rb);
 	return_val = rb_npeek(*rb, n, elem_out);
 	if (!return_val) return (NULL);

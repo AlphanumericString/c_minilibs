@@ -1,5 +1,6 @@
 #define C_MINI__RB_INTERNAL
 #include <assert.h>
+#include <stdlib.h>
 
 #include "rb_tests.h"
 
@@ -7,10 +8,14 @@
  * their defensive branches directly */
 NO_COV void test_cm_rb_mirror_helpers(void) {
 	t_cm_rb rb     = {0};
+	t_cm_rb self   = {0};
+	t_cm_rb dst    = {0};
+	t_cm_rb src    = {0};
 	void   *array  = NULL;
 	size_t  size   = 0;
 	int     stored = 42;
 	int     other  = 0;
+	int    *heap;
 
 	assert(rbi_map_ring(0, &array, &size) == false);
 	assert(rbi_map_ring(4096, NULL, &size) == false);
@@ -44,4 +49,27 @@ NO_COV void test_cm_rb_mirror_helpers(void) {
 	rbi_adopt_storage(NULL, &rb);
 	rbi_adopt_storage(&rb, NULL);
 	assert(rb.array == &stored && rb.mirrored == true);
+
+	// adopting a buffer into itself is a no-op
+	self.array  = &stored;
+	self.sz_e   = sizeof(int);
+	self.nb_max = 4;
+	rbi_adopt_storage(&self, &self);
+	assert(self.array == &stored && self.sz_e == sizeof(int));
+
+	// adopting into a zeroed destination takes the no-old-storage path
+	heap = malloc(4 * sizeof(int));
+	assert(heap != NULL);
+	for (int i = 0; i < 4; i++)
+		heap[i] = i + 1;
+	assert(rb_from_array(&src, heap, 4, sizeof(int)) != NULL);
+	rbi_count_set(&src, 2);
+	rbi_ipos_set(&src, 2);
+	rbi_adopt_storage(&dst, &src);
+	assert(dst.array == heap && dst.nb_max == 4 && rbi_count_get(&dst) == 2);
+	assert(src.array == NULL && src.nb_max == 0);
+	rb_destroy(&dst);
+
+	// clearing NULL is a harmless no-op
+	rbi_clr_locked(NULL);
 }

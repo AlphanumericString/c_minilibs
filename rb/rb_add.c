@@ -109,19 +109,17 @@ static bool rbi_npush_locked(t_cm_rb *rb, const void *data, size_t nb_elem,
  * \ingroup rb
 **/
 bool rb_push(t_cm_rb *rb, const void *data, size_t *out_count) {
-	bool ok;
-
 	if (out_count) *out_count = 0;
 	if (!rbi_push_valid(rb, data)) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__RB_LOG_EARG)
 		return (false);
 	}
 	RBI_LOCK(rb);
-	ok = rbi_push_locked(rb, data, out_count);
-	if (ok) RBI_SIGNAL_EMPTY(rb);
+	(void)rbi_push_locked(rb, data, out_count);
+	RBI_SIGNAL_EMPTY(rb);
 	RBI_UNLOCK(rb);
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__RB_LOG_SUCCESS)
-	return (ok);
+	return (true);
 }
 
 /**
