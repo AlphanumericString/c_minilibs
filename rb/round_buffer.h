@@ -81,6 +81,11 @@ typedef struct s_cm_roundbuffer_array {
 #endif
 } t_cm_rb;
 
+/**
+ * \name Lifecycle
+ * Create, initialize, wrap, reset and release a round buffer.
+ * @{
+**/
 t_cm_rb *rb_create(t_cm_rb *rb, size_t sz_elem, size_t nb_e);
 t_cm_rb *rb_create_magic(t_cm_rb *rb, size_t sz_elem, size_t nb_e);
 t_cm_rb *rb_init(t_cm_rb *rb, size_t sz_elem);
@@ -92,7 +97,13 @@ t_cm_rb *rb_new_magic(size_t sz_elem);
 void     rb_destroy(t_cm_rb *rb);
 void     rb_clr(t_cm_rb *rb);
 void     rb_free(t_cm_rb **rb);
+/** @} **/
 
+/**
+ * \name State and capacity
+ * Inspect the buffer state and the element capacity.
+ * @{
+**/
 bool   rb_is_valid(const t_cm_rb *rb);
 bool   rb_is_magic(t_cm_rb rb);
 bool   rb_full(t_cm_rb rb);
@@ -100,36 +111,51 @@ bool   rb_empty(t_cm_rb rb);
 size_t rb_size(t_cm_rb rb);
 size_t rb_capacity(t_cm_rb rb);
 size_t rb_remaining_space(t_cm_rb rb);
-bool   rb_drop(t_cm_rb *rb, size_t n);
-void  *rb_pop(t_cm_rb *rb, void *elem_out);
-void  *rb_npop(t_cm_rb *rb, size_t n, void *elem_out);
-void  *rb_peek(t_cm_rb rb, void *elem_out);
-void  *rb_npeek(t_cm_rb rb, size_t n, void *elem_out);
-void  *rb_peek_back(const t_cm_rb *rb, void *elem_out);
-bool   rb_push(t_cm_rb *rb, const void *data, size_t *out_count);
+/** @} **/
+
+/**
+ * \name Producer side
+ * Write elements at the input head. The plain push family overwrites the
+ * oldest elements when the buffer is full; the *_safe variants fail instead.
+ * @{
+**/
+bool rb_push(t_cm_rb *rb, const void *data, size_t *out_count);
 bool rb_npush(t_cm_rb *rb, const void *data, size_t nb_elem, size_t *out_count);
 bool rb_push_safe(t_cm_rb *rb, const void *data);
 bool rb_npush_safe(t_cm_rb *rb, const void *data, size_t nb_elem);
-bool rb_apply(const t_cm_rb *rb, t_cm_callback cb, const void *arg);
-bool rb_napply(const t_cm_rb *rb, size_t n, t_cm_callback cb, const void *arg);
-bool rb_apply_it(const t_cm_rb *rb, t_cm_callback_it cb, void *arg);
-bool rb_napply_it(const t_cm_rb *rb, size_t n, t_cm_callback_it cb, void *arg);
-void  *rb_fold(const t_cm_rb *rb, t_cm_merger m, void *start);
-void  *rb_nfold(const t_cm_rb *rb, size_t n, t_cm_merger m, void *start);
-void  *rb_reduce(const t_cm_rb *rb, t_cm_merger m);
-void  *rb_nreduce(const t_cm_rb *rb, size_t n, t_cm_merger m);
-bool   rb_iter(const t_cm_rb *rb, size_t start, size_t last, void **it_val);
-bool   rb_iter_rev(const t_cm_rb *rb, size_t start, size_t last, void **it_val);
-bool   rb_iter_range(const t_cm_rb *rb, size_t start, size_t last,
-                     t_cm_callback_it cb, void *arg);
-void  *rb_advance_it(const t_cm_rb *rb, const void *it);
-void  *rb_recede_it(const t_cm_rb *rb, const void *it);
-bool   rb_filter(t_cm_rb *rb, t_cm_callback cb, const void *arg,
-                 void (*destroyer)(void *elem));
-void  *rb_at(t_cm_rb rb, size_t idx);
-void  *rb_nat(t_cm_rb rb, size_t idx, size_t n, void *buff);
-void  *rb_front(const t_cm_rb *rb);
-void  *rb_back(const t_cm_rb *rb);
+/** @} **/
+
+/**
+ * \name Consumer side
+ * Inspect and consume the live elements. Peeks read without removing, pops
+ * remove from the output head, and rb_peek_back reads the newest element.
+ * @{
+**/
+void *rb_peek(t_cm_rb rb, void *elem_out);
+void *rb_npeek(t_cm_rb rb, size_t n, void *elem_out);
+void *rb_peek_back(const t_cm_rb *rb, void *elem_out);
+void *rb_pop(t_cm_rb *rb, void *elem_out);
+void *rb_npop(t_cm_rb *rb, size_t n, void *elem_out);
+bool  rb_drop(t_cm_rb *rb, size_t n);
+/** @} **/
+
+/**
+ * \name Element access
+ * Random access and direct pointers to the live elements, indexed from the
+ * output head.
+ * @{
+**/
+void *rb_at(t_cm_rb rb, size_t idx);
+void *rb_nat(t_cm_rb rb, size_t idx, size_t n, void *buff);
+void *rb_front(const t_cm_rb *rb);
+void *rb_back(const t_cm_rb *rb);
+/** @} **/
+
+/**
+ * \name Search and predicates
+ * Comparator lookups and predicate queries over the live elements.
+ * @{
+**/
 void  *rb_get(const t_cm_rb *rb, t_cm_comparator comp, const void *arg,
               void *buffer);
 void  *rb_nget(const t_cm_rb *rb, size_t n, t_cm_comparator comp,
@@ -142,21 +168,90 @@ size_t rb_count_if(const t_cm_rb *rb, t_cm_callback cb, const void *arg);
 bool   rb_any(const t_cm_rb *rb, t_cm_callback cb, const void *arg);
 bool   rb_all(const t_cm_rb *rb, t_cm_callback cb, const void *arg);
 bool   rb_none(const t_cm_rb *rb, t_cm_callback cb, const void *arg);
-bool   rb_map(const t_cm_rb *rb, t_cm_duplicator dup, void **out_buff);
+/** @} **/
+
+/**
+ * \name Iteration
+ * Pull, reverse and ranged iteration, plus stateless single-step moves.
+ * @{
+**/
+bool  rb_iter(const t_cm_rb *rb, size_t start, size_t last, void **it_val);
+bool  rb_iter_rev(const t_cm_rb *rb, size_t start, size_t last, void **it_val);
+bool  rb_iter_range(const t_cm_rb *rb, size_t start, size_t last,
+                    t_cm_callback_it cb, void *arg);
+void *rb_advance_it(const t_cm_rb *rb, const void *it);
+void *rb_recede_it(const t_cm_rb *rb, const void *it);
+/** @} **/
+
+/**
+ * \name Callback algorithms
+ * Apply callbacks, fold and reduce over the live elements.
+ * @{
+**/
+bool  rb_apply(const t_cm_rb *rb, t_cm_callback cb, const void *arg);
+bool  rb_napply(const t_cm_rb *rb, size_t n, t_cm_callback cb, const void *arg);
+bool  rb_apply_it(const t_cm_rb *rb, t_cm_callback_it cb, void *arg);
+bool  rb_napply_it(const t_cm_rb *rb, size_t n, t_cm_callback_it cb, void *arg);
+void *rb_fold(const t_cm_rb *rb, t_cm_merger m, void *start);
+void *rb_nfold(const t_cm_rb *rb, size_t n, t_cm_merger m, void *start);
+void *rb_reduce(const t_cm_rb *rb, t_cm_merger m);
+void *rb_nreduce(const t_cm_rb *rb, size_t n, t_cm_merger m);
+/** @} **/
+
+/**
+ * \name Map and filter
+ * Build a transformed copy or remove elements in place.
+ * @{
+**/
+bool rb_map(const t_cm_rb *rb, t_cm_duplicator dup, void **out_buff);
 bool rb_nmap(const t_cm_rb *rb, size_t n, t_cm_duplicator dup, void **out_buff);
+bool rb_filter(t_cm_rb *rb, t_cm_callback cb, const void *arg,
+               void (*destroyer)(void *elem));
+/** @} **/
+
+/**
+ * \name Copy and export
+ * Duplicate the buffer or copy the live elements out in FIFO order.
+ * @{
+**/
 void    *rb_to_array(const t_cm_rb *rb);
 void    *rb_to_loc_array(const t_cm_rb *rb, void *arr);
 t_cm_rb *rb_dup(const t_cm_rb *src);
+/** @} **/
+
+/**
+ * \name Capacity management
+ * Grow, resize and shrink the backing storage.
+ * @{
+**/
 t_cm_rb *rb_grow(const t_cm_rb *rb, size_t nb_elem_added);
 bool     rb_grow_in_place(t_cm_rb *rb, size_t nb_elem_added);
 bool     rb_resize(t_cm_rb *rb, size_t n, const void *fill);
 bool     rb_shrink(t_cm_rb *rb);
 bool     rb_shrink_min(t_cm_rb *rb, size_t keep_n);
+/** @} **/
 
 #ifdef C_MINI__RB_INTERNAL
 
+/**
+ * \name Internal element access
+ * @{
+**/
+/**
+ * \brief pointer to the element at a raw storage position
+ * \param rb the round buffer
+ * \param pos storage index in [0, nb_max)
+ * \return address of the element at pos
+ * \ingroup rb_internals
+**/
 void *rbi_get_pos(const t_cm_rb *rb, size_t pos);
+/** @} **/
 
+/**
+ * \name Mirror mapping
+ * Map and release the doubled backing window used by magic buffers.
+ * @{
+**/
 /**
  * \brief map nb_bytes (rounded up to a page) twice, back to back, so indices
  * can run past nb_max without wrapping.
@@ -174,6 +269,13 @@ bool rbi_map_ring(size_t nb_bytes, void **out_array, size_t *out_size);
  * \ingroup rb_internals
 **/
 void rbi_unmap_ring(void *array, size_t map_size);
+/** @} **/
+
+/**
+ * \name Bulk copies
+ * Copy elements in or out of the buffer, wrapping at most once.
+ * @{
+**/
 /**
  * \brief copy n elements starting at pos out of the buffer into dst. Single
  * memcpy on a magic buffer, one or two chunks otherwise.
@@ -194,6 +296,13 @@ void rbi_copy_out(const t_cm_rb *rb, size_t pos, size_t n, void *dst);
  * \ingroup rb_internals
 **/
 void rbi_copy_in(t_cm_rb *rb, size_t pos, const void *src, size_t n);
+/** @} **/
+
+/**
+ * \name Storage ownership
+ * Move backing storage between buffers without copying the elements.
+ * @{
+**/
 /**
  * \brief take ownership of src's backing storage and release rb's old storage
  * \param rb destination round buffer, left with src's storage fields
@@ -202,14 +311,16 @@ void rbi_copy_in(t_cm_rb *rb, size_t pos, const void *src, size_t n);
  * \ingroup rb_internals
 **/
 void rbi_adopt_storage(t_cm_rb *rb, t_cm_rb *src);
+/** @} **/
 
 /**
+ * \name Position synchronization
  * The rb positions (i_pos, o_pos) and count are atomic in multi-threaded
  * builds. Every read/write goes through the accessors below so the memory
  * orders are declared once and can be changed here without touching any call
  * site.
- * \ingroup rb_internals
  * \note static inline so function are posted here
+ * @{
 **/
 
 #	ifdef C_MINI__RB_ATOMIC
@@ -272,6 +383,13 @@ static inline size_t rbi_count_dec(t_cm_rb *rb) {
 
 #	endif // !C_MINI__RB_ATOMIC
 
+/** @} **/
+
+/**
+ * \name Position arithmetic
+ * Convert logical offsets into storage positions.
+ * @{
+**/
 /**
  * Wrap a bounded position without a division. Precondition: pos < 2 * nb_max.
  * \ingroup rb_internals
@@ -296,6 +414,7 @@ static inline size_t rbi_off_at(const t_cm_rb *rb, size_t base, size_t off) {
 static inline size_t rbi_head_off(const t_cm_rb *rb, size_t off) {
 	return rbi_off_at(rb, rbi_opos_get(rb), off);
 }
+/** @} **/
 
 #endif // !C_MINI__RB_INTERNAL
 
