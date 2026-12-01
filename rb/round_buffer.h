@@ -54,6 +54,12 @@
  * \defgroup rb Round Buffer
 **/
 
+/**
+ * \defgroup rb_internals Round Buffer internals
+ * \brief storage, mapping and synchronization helpers, not part of the public
+ * API
+**/
+
 #ifdef C_MINI__RB_THREADED
 /**
  * \typedef t_cm_rb_sync

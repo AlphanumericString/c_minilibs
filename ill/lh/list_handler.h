@@ -59,26 +59,122 @@ typedef struct s_cm_lh {
 	t_cm_lh_type type;
 } t_cm_lh;
 
+/**
+ * \name Lifecycle
+ * Create and release a list handler.
+ * @{
+**/
+/**
+ * \brief initialize a caller-owned handler for the given list type and offset
+ * \ingroup lh
+**/
 t_cm_lh *lh_init(t_cm_lh *lh, t_cm_lh_type type, size_t offset);
+/**
+ * \brief allocate and initialize a list handler
+ * \ingroup lh
+**/
 t_cm_lh *lh_create(t_cm_lh_type type, size_t offset);
+/**
+ * \brief destroy the handler's bookkeeping (the lists are intrusive)
+ * \ingroup lh
+**/
 void     lh_destroy(t_cm_lh *lh);
+/**
+ * \brief destroy the handler's bookkeeping and free the struct itself
+ * \ingroup lh
+**/
 void     lh_free(t_cm_lh **lh);
+/** @} **/
 
+/**
+ * \name State and capacity
+ * Inspect the handler and the cached list endpoints.
+ * @{
+**/
+/**
+ * \brief check that the handler is internally consistent
+ * \ingroup lh
+**/
 bool   lh_is_valid(const t_cm_lh *lh);
+/**
+ * \brief check whether the handled list is empty
+ * \ingroup lh
+**/
 bool   lh_is_empty(const t_cm_lh *lh);
+/**
+ * \brief return the number of elements in the handled list
+ * \ingroup lh
+**/
 size_t lh_length(const t_cm_lh *lh);
+/**
+ * \brief return the first element of the handled list, or NULL when empty
+ * \ingroup lh
+**/
 void  *lh_get_head(const t_cm_lh *lh);
+/**
+ * \brief return the last element of the handled list, or NULL when empty
+ * \ingroup lh
+**/
 void  *lh_get_tail(const t_cm_lh *lh);
+/** @} **/
 
+/**
+ * \name Mutations
+ * Push, pop, remove, clear and concatenate through the handler.
+ * @{
+**/
+/**
+ * \brief push an element at the front of the handled list
+ * \ingroup lh
+**/
 void *lh_push(t_cm_lh *lh, const void *elem);
+/**
+ * \brief push an element at the back of the handled list
+ * \ingroup lh
+**/
 void *lh_push_back(t_cm_lh *lh, const void *elem);
+/**
+ * \brief pop the first element of the handled list
+ * \ingroup lh
+**/
 void *lh_pop(t_cm_lh *lh);
+/**
+ * \brief pop the last element of the handled list
+ * \ingroup lh
+**/
 void *lh_pop_back(t_cm_lh *lh);
+/**
+ * \brief remove the matching element from the handled list
+ * \ingroup lh
+**/
 bool  lh_remove(t_cm_lh *lh, const void *elem);
+/**
+ * \brief clear the handled list, calling dtor on every removed element
+ * \ingroup lh
+**/
 void  lh_clear(t_cm_lh *lh, t_cm_dtor dtor);
+/**
+ * \brief append src to dst and leave src empty
+ * \ingroup lh
+**/
 bool  lh_concat(t_cm_lh *dst, t_cm_lh *src);
+/** @} **/
 
+/**
+ * \name Iteration
+ * Walk the handled list through the facade.
+ * @{
+**/
+/**
+ * \brief apply a callback to every element of the handled list
+ * \ingroup lh
+**/
 void *lh_foreach(const t_cm_lh *lh, t_cm_callback c, void *u_data);
+/**
+ * \brief advance an iterator over the handled list
+ * \ingroup lh
+**/
 bool  lh_iter(const t_cm_lh *lh, void **iter);
+/** @} **/
 
 #endif // !C_MINI__LH

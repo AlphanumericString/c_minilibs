@@ -44,6 +44,11 @@
  * \defgroup tpm Thread Pool Manager
 **/
 
+/**
+ * \defgroup tpm_internals Thread Pool Manager internals
+ * \brief worker and queue helpers, not part of the public API
+**/
+
 // -- constants
 #ifndef C_MINI__TPM_PAGE_SIZE
 #	define C_MINI__TPM_PAGE_SIZE 4096 // standard unix system pagesize
@@ -146,7 +151,7 @@ typedef struct s_cm_thread_pool_manager t_cm_tpm;
  * jobs than the stealer. If a thread is idle, wake up and try to steal jobs
  * every STEAL_RETRY_NS.
  * If no job was stolen, fill the remaining 1/3 by taking tpm main queue jobs
- * \ingroup tpm
+ * \ingroup tpm_internals
 **/
 typedef struct s_cm_tpm_thread_internal {
 	t_cm_tpm_jc    *jc[C_MINI__TPM_TRD_JOB_CACHE_LEN];
@@ -249,41 +254,126 @@ typedef struct s_cm_thread_pool_manager {
 // #	define C_MINI__TPM_HBM_INACTIVE 16
 // #endif
 
-// create
+/**
+ * \name Lifecycle
+ * Create, initialize, shut down and release a thread pool manager.
+ * @{
+**/
+/**
+ * \brief allocate and start a pool with nb_thread worker threads
+ * \ingroup tpm
+**/
 t_cm_tpm *tpm_new(size_t nb_thread);
+/**
+ * \brief initialize a caller-owned pool with nb_thread worker threads
+ * \ingroup tpm
+**/
 t_cm_tpm *tpm_init(t_cm_tpm *tpm, size_t nb_thread);
+/**
+ * \brief stop the pool, release its jobs and destroy it
+ * \ingroup tpm
+**/
+void      tpm_delete(t_cm_tpm *tpm, t_cm_call arg_cleanup);
+/**
+ * \brief stop the pool, release its jobs and free the struct itself
+ * \ingroup tpm
+**/
+void      tpm_free(t_cm_tpm *tpm, t_cm_call arg_cleanup);
+/**
+ * \brief release every job in a job list, calling arg_cleanup on each argument
+ * \ingroup tpm
+**/
+void      tpm_clear_job_list(t_cm_tpm_jc *head, t_cm_call arg_cleanup);
+/** @} **/
 
-// delete
-void tpm_delete(t_cm_tpm *tpm, t_cm_call arg_cleanup);
-void tpm_free(t_cm_tpm *tpm, t_cm_call arg_cleanup);
-void tpm_clear_job_list(t_cm_tpm_jc *head, t_cm_call arg_cleanup);
-
-// add
+/**
+ * \name Submit work
+ * Queue single jobs or batches of jobs for the workers.
+ * @{
+**/
+/**
+ * \brief queue one job and return its trackable container
+ * \ingroup tpm
+**/
 t_cm_tpm_jc *tpm_add_job(t_cm_tpm *tpm, t_cm_work work, void *arg);
 // t_cm_tpm_jc *tpm_add_reccuring_job(t_cm_tpm *tpm, t_cm_work work, void *arg);
+/**
+ * \brief queue nb jobs sharing one function over an array of arguments
+ * \ingroup tpm
+**/
 t_cm_tpm_jc *tpm_add_batch(t_cm_tpm *tpm, size_t nb, t_cm_work work,
                            void **args);
+/** @} **/
 
-// info
+/**
+ * \name State
+ * Inspect the pool statistics and thread count.
+ * @{
+**/
+/**
+ * \brief return a snapshot of the pool statistics
+ * \ingroup tpm
+**/
 struct s_cm_tpm_stats tpm_get_stats(t_cm_tpm *tpm);
+/**
+ * \brief return the number of worker threads in the pool
+ * \ingroup tpm
+**/
 size_t                tpm_get_nbthread(const t_cm_tpm *tpm);
+/** @} **/
 
-// directing
+/**
+ * \name Control
+ * Stop the pool and wait for its workers to finish.
+ * @{
+**/
+/**
+ * \brief ask the pool to shut down
+ * \ingroup tpm
+**/
 bool tpm_stop(t_cm_tpm *tpm);
+/**
+ * \brief wait until every worker has exited
+ * \ingroup tpm
+**/
 bool tpm_wait_end(t_cm_tpm *tpm);
+/** @} **/
 
 #ifdef C_MINI__TPM_INTERNAL
 
-// worker specific
+/**
+ * \name Internal worker and queue handling
+ * Helpers used by the worker threads and the queue implementation.
+ * @{
+**/
+/**
+ * \brief worker thread entry point
+ * \ingroup tpm_internals
+**/
 void        *tpmi_worker(void *tpm);
+/**
+ * \brief allocate a job container around a work function and argument
+ * \ingroup tpm_internals
+**/
 t_cm_tpm_jc *tpmi_create_job(t_cm_work w_func, void *a);
-
-// job handling - consider lock as caller responsability
+/**
+ * \brief push a job container at the head or tail of a queue
+ * \ingroup tpm_internals
+**/
 bool tpmi_job_push(t_cm_tpm_jc *to_push, t_cm_tpm_jc **head, t_cm_tpm_jc **tail,
                    bool queu_down);
+/**
+ * \brief pop one job from the pool's main queue
+ * \ingroup tpm_internals
+**/
 t_cm_tpm_jc tpmi_job_pop(t_cm_tpm *tpm);
+/**
+ * \brief move up to max jobs from the main queue into a worker's local cache
+ * \ingroup tpm_internals
+**/
 int tpmi_job_thrd_cache_pop(t_cm_tpm *tpm, t_cm_tpm_jc **buffer, size_t start,
                             size_t max);
+/** @} **/
 
 #endif // C_MINI__TPM_INTERNAL
 

@@ -66,6 +66,11 @@ pthread_mutex_t console_lock;
 **/
 
 /**
+ * \defgroup sptr_internals Smart pointer internals
+ * \brief reference-count and box helpers, not part of the public API
+**/
+
+/**
  * \brief generic reference counted box with full capabilities
  * \param data pointer to the wrapped address
  * \param dtor pointer to the function to call when strong count equal 0
@@ -137,12 +142,37 @@ typedef struct {
 **/
 typedef t_cm_box t_cm_uniq_ptr;
 
+/**
+ * \name Shared pointer construction
+ * Build a strong pointer from a raw pointer or another handle type.
+ * @{
+**/
+/**
+ * \brief create a strong pointer wrapping a raw pointer
+ * \ingroup sptr
+**/
 t_cm_strong_ptr sptr_make_shared_from_raw(void *raw_ptr, t_cm_dtor d);
+/**
+ * \brief promote a weak pointer to a strong pointer
+ * \ingroup sptr
+**/
 t_cm_strong_ptr sptr_make_shared_from_weak(t_cm_weak_ptr *weak_ptr,
                                            t_cm_dtor      d);
+/**
+ * \brief share an existing strong pointer, incrementing its strong count
+ * \ingroup sptr
+**/
 t_cm_strong_ptr sptr_make_shared_from_strong(t_cm_strong_ptr *strong_ptr,
                                              t_cm_dtor        d);
+/**
+ * \brief share an owned pointer, taking ownership of its reference
+ * \ingroup sptr
+**/
 t_cm_strong_ptr sptr_make_shared_from_owned(t_cm_owned_ptr *owned, t_cm_dtor d);
+/**
+ * \brief move a unique pointer into a strong pointer
+ * \ingroup sptr
+**/
 t_cm_strong_ptr sptr_make_shared_from_uniq(t_cm_uniq_ptr *uniq_ptr,
                                            t_cm_dtor      d);
 #ifdef C_MINI__SPTR_HAS_GENERIC
@@ -168,7 +198,22 @@ t_cm_strong_ptr sptr_make_shared_from_uniq(t_cm_uniq_ptr *uniq_ptr,
 		    default: sptr_make_shared_from_raw)(pointer, dtor)
 #endif
 
+/** @} **/
+
+/**
+ * \name Weak pointer construction
+ * Build a weak pointer from another handle type.
+ * @{
+**/
+/**
+ * \brief create a weak pointer sharing an existing weak pointer
+ * \ingroup sptr
+**/
 t_cm_weak_ptr sptr_make_weak_from_weak(t_cm_weak_ptr *w);
+/**
+ * \brief create a weak pointer observing an existing strong pointer
+ * \ingroup sptr
+**/
 t_cm_weak_ptr sptr_make_weak_from_strong(t_cm_strong_ptr *s);
 #ifdef C_MINI__SPTR_HAS_GENERIC
 /**
@@ -185,11 +230,38 @@ t_cm_weak_ptr sptr_make_weak_from_strong(t_cm_strong_ptr *s);
 		    t_cm_strong_ptr *: sptr_make_weak_from_strong)(pointer)
 #endif
 
+/** @} **/
+
+/**
+ * \name Owned pointer construction
+ * Build an owned pointer from a raw pointer or another handle type.
+ * @{
+**/
+/**
+ * \brief create an owned pointer wrapping a raw pointer
+ * \ingroup sptr
+**/
 t_cm_owned_ptr sptr_make_owned_from_raw(void *raw_ptr, t_cm_dtor d);
+/**
+ * \brief create an owned pointer from a weak pointer (always rejected)
+ * \ingroup sptr
+**/
 t_cm_owned_ptr sptr_make_owned_from_weak(t_cm_weak_ptr *w, t_cm_dtor d);
+/**
+ * \brief create an owned pointer sharing an existing strong pointer
+ * \ingroup sptr
+**/
 t_cm_owned_ptr sptr_make_owned_from_strong(t_cm_strong_ptr *strong_ptr,
                                            t_cm_dtor        d);
+/**
+ * \brief copy an owned pointer value
+ * \ingroup sptr
+**/
 t_cm_owned_ptr sptr_make_owned_from_owned(t_cm_owned_ptr *owned, t_cm_dtor d);
+/**
+ * \brief move a unique pointer into an owned pointer
+ * \ingroup sptr
+**/
 t_cm_owned_ptr sptr_make_owned_from_uniq(t_cm_uniq_ptr *uniq_ptr, t_cm_dtor d);
 #ifdef C_MINI__SPTR_HAS_GENERIC
 /**
@@ -214,10 +286,37 @@ t_cm_owned_ptr sptr_make_owned_from_uniq(t_cm_uniq_ptr *uniq_ptr, t_cm_dtor d);
 		    default: sptr_make_owned_from_raw)(pointer, dtor)
 #endif
 
+/** @} **/
+
+/**
+ * \name Unique pointer construction
+ * Build a unique pointer from a raw pointer or another handle type.
+ * @{
+**/
+/**
+ * \brief create a unique pointer wrapping a raw pointer
+ * \ingroup sptr
+**/
 t_cm_uniq_ptr sptr_make_uniq_from_raw(void *raw, t_cm_dtor d);
+/**
+ * \brief create a unique pointer from a weak pointer
+ * \ingroup sptr
+**/
 t_cm_uniq_ptr sptr_make_uniq_from_weak(const t_cm_weak_ptr *wptr, t_cm_dtor d);
+/**
+ * \brief move a strong pointer into a unique pointer
+ * \ingroup sptr
+**/
 t_cm_uniq_ptr sptr_make_uniq_from_strong(t_cm_strong_ptr *sptr, t_cm_dtor d);
+/**
+ * \brief create a unique pointer from an owned pointer
+ * \ingroup sptr
+**/
 t_cm_uniq_ptr sptr_make_uniq_from_owned(t_cm_owned_ptr *optr, t_cm_dtor d);
+/**
+ * \brief copy the value of a unique pointer, zeroing the source
+ * \ingroup sptr
+**/
 t_cm_uniq_ptr sptr_make_uniq_from_uniq(t_cm_uniq_ptr *uptr, t_cm_dtor d);
 #ifdef C_MINI__SPTR_HAS_GENERIC
 /**
@@ -238,9 +337,32 @@ t_cm_uniq_ptr sptr_make_uniq_from_uniq(t_cm_uniq_ptr *uptr, t_cm_dtor d);
 		    default: sptr_make_uniq_from_raw)(pointer, dtor)
 #endif
 
+/** @} **/
+
+/**
+ * \name Uniqueness predicates
+ * Query whether a handle is the only owner of its data.
+ * @{
+**/
+/**
+ * \brief check whether a strong pointer owns the only reference
+ * \ingroup sptr
+**/
 bool sptr_is_uniqs(const t_cm_strong_ptr *strong_ptr);
+/**
+ * \brief check whether a weak pointer is the only live handle
+ * \ingroup sptr
+**/
 bool sptr_is_uniqw(const t_cm_weak_ptr *weak_ptr);
+/**
+ * \brief check whether an owned pointer has a strong count of one
+ * \ingroup sptr
+**/
 bool sptr_is_uniqo(const t_cm_owned_ptr *owned_ptr);
+/**
+ * \brief check whether a unique pointer wraps live data
+ * \ingroup sptr
+**/
 bool sptr_is_uniqu(const t_cm_uniq_ptr *u);
 #ifdef C_MINI__SPTR_HAS_GENERIC
 /**
@@ -267,9 +389,32 @@ bool sptr_is_uniqu(const t_cm_uniq_ptr *u);
 		    const t_cm_owned_ptr *: sptr_is_uniqo)(pointer)
 #endif
 
+/** @} **/
+
+/**
+ * \name Liveness predicates
+ * Query whether a handle still refers to live data.
+ * @{
+**/
+/**
+ * \brief check whether a strong pointer's data is alive
+ * \ingroup sptr
+**/
 bool sptr_is_shareds(const t_cm_strong_ptr *smart_ptr);
+/**
+ * \brief check whether a weak pointer's data is alive
+ * \ingroup sptr
+**/
 bool sptr_is_sharedw(const t_cm_weak_ptr *weak_ptr);
+/**
+ * \brief check whether an owned pointer's data is alive
+ * \ingroup sptr
+**/
 bool sptr_is_sharedo(const t_cm_owned_ptr *owned_ptr);
+/**
+ * \brief check whether a unique pointer is shared (always false)
+ * \ingroup sptr
+**/
 bool sptr_is_sharedu(const t_cm_uniq_ptr *u);
 #ifdef C_MINI__SPTR_HAS_GENERIC
 /**
@@ -296,9 +441,32 @@ bool sptr_is_sharedu(const t_cm_uniq_ptr *u);
 		    const t_cm_owned_ptr *: sptr_is_sharedo)(pointer)
 #endif
 
+/** @} **/
+
+/**
+ * \name Destruction
+ * Release a handle and run the destructor when the last owner goes away.
+ * @{
+**/
+/**
+ * \brief decrement a strong pointer's reference count
+ * \ingroup sptr
+**/
 bool sptr_deletes(t_cm_strong_ptr *strong_ptr);
+/**
+ * \brief decrement a weak pointer's reference count
+ * \ingroup sptr
+**/
 bool sptr_deletew(t_cm_weak_ptr *weak_ptr);
+/**
+ * \brief decrement an owned pointer's reference count
+ * \ingroup sptr
+**/
 bool sptr_deleteo(t_cm_owned_ptr *owned_ptr);
+/**
+ * \brief destroy a unique pointer's data
+ * \ingroup sptr
+**/
 bool sptr_deleteu(t_cm_uniq_ptr *u);
 #ifdef C_MINI__SPTR_HAS_GENERIC
 /**
@@ -320,15 +488,54 @@ bool sptr_deleteu(t_cm_uniq_ptr *u);
 		    t_cm_owned_ptr *: sptr_deleteo)(pointer)
 #endif
 
+/** @} **/
+
+/**
+ * \name Data access
+ * Read the wrapped data pointer, const or mutable.
+ * @{
+**/
 // Const get
+/**
+ * \brief return the data of a const strong pointer
+ * \ingroup sptr
+**/
 const void *sptr_getsc(const t_cm_strong_ptr *sptr);
+/**
+ * \brief return the data of a const weak pointer
+ * \ingroup sptr
+**/
 const void *sptr_getwc(const t_cm_weak_ptr *sptr);
+/**
+ * \brief return the data of a const owned pointer
+ * \ingroup sptr
+**/
 const void *sptr_getoc(const t_cm_owned_ptr *sptr);
+/**
+ * \brief return the data of a const unique pointer
+ * \ingroup sptr
+**/
 const void *sptr_getuc(const t_cm_uniq_ptr *u);
 // non-const get
+/**
+ * \brief return the data of a strong pointer
+ * \ingroup sptr
+**/
 void       *sptr_gets(t_cm_strong_ptr *sptr);
+/**
+ * \brief return the data of a weak pointer
+ * \ingroup sptr
+**/
 void       *sptr_getw(t_cm_weak_ptr *sptr);
+/**
+ * \brief return the data of an owned pointer
+ * \ingroup sptr
+**/
 void       *sptr_geto(t_cm_owned_ptr *sptr);
+/**
+ * \brief return the data of a unique pointer
+ * \ingroup sptr
+**/
 void       *sptr_getu(t_cm_uniq_ptr *u);
 #ifdef C_MINI__SPTR_HAS_GENERIC
 /**
@@ -351,9 +558,32 @@ void       *sptr_getu(t_cm_uniq_ptr *u);
 		    const t_cm_uniq_ptr *: sptr_getuc)(pointer)
 #endif
 
+/** @} **/
+
+/**
+ * \name Reference counts
+ * Query the strong and weak reference counts.
+ * @{
+**/
+/**
+ * \brief return the strong count of a strong pointer
+ * \ingroup sptr
+**/
 size_t sptr_get_strongcount_s(const t_cm_strong_ptr *sptr);
+/**
+ * \brief return the strong count seen by a weak pointer
+ * \ingroup sptr
+**/
 size_t sptr_get_strongcount_w(const t_cm_weak_ptr *wptr);
+/**
+ * \brief return the strong count of an owned pointer
+ * \ingroup sptr
+**/
 size_t sptr_get_strongcount_o(const t_cm_owned_ptr *optr);
+/**
+ * \brief return the strong count of a unique pointer
+ * \ingroup sptr
+**/
 size_t sptr_get_strongcount_u(const t_cm_uniq_ptr *uptr);
 #ifdef C_MINI__SPTR_HAS_GENERIC
 /**
@@ -376,9 +606,25 @@ size_t sptr_get_strongcount_u(const t_cm_uniq_ptr *uptr);
 		    const t_cm_owned_ptr *: sptr_get_strongcount_o)(pointer)
 #endif
 
+/**
+ * \brief return the weak count of a strong pointer
+ * \ingroup sptr
+**/
 size_t sptr_get_weakcount_s(const t_cm_strong_ptr *sptr);
+/**
+ * \brief return the weak count of a weak pointer
+ * \ingroup sptr
+**/
 size_t sptr_get_weakcount_w(const t_cm_weak_ptr *wptr);
+/**
+ * \brief return the weak count of an owned pointer
+ * \ingroup sptr
+**/
 size_t sptr_get_weakcount_o(const t_cm_owned_ptr *optr);
+/**
+ * \brief return the weak count of a unique pointer
+ * \ingroup sptr
+**/
 size_t sptr_get_weakcount_u(const t_cm_uniq_ptr *uptr);
 #ifdef C_MINI__SPTR_HAS_GENERIC
 /**
@@ -401,9 +647,32 @@ size_t sptr_get_weakcount_u(const t_cm_uniq_ptr *uptr);
 		    const t_cm_owned_ptr *: sptr_get_weakcount_o)(pointer)
 #endif
 
+/** @} **/
+
+/**
+ * \name Destructor management
+ * Read and replace the callback run when the data is released.
+ * @{
+**/
+/**
+ * \brief return the destructor of a strong pointer
+ * \ingroup sptr
+**/
 t_cm_dtor sptr_get_dtors(const t_cm_strong_ptr *ptr);
+/**
+ * \brief return the destructor of a weak pointer
+ * \ingroup sptr
+**/
 t_cm_dtor sptr_get_dtorw(const t_cm_weak_ptr *ptr);
+/**
+ * \brief return the destructor of an owned pointer
+ * \ingroup sptr
+**/
 t_cm_dtor sptr_get_dtoro(const t_cm_owned_ptr *ptr);
+/**
+ * \brief return the destructor of a unique pointer
+ * \ingroup sptr
+**/
 t_cm_dtor sptr_get_dtoru(const t_cm_uniq_ptr *ptr);
 #ifdef C_MINI__SPTR_HAS_GENERIC
 /**
@@ -426,9 +695,25 @@ t_cm_dtor sptr_get_dtoru(const t_cm_uniq_ptr *ptr);
 		    const t_cm_owned_ptr *: sptr_get_dtoro)(pointer)
 #endif
 
+/**
+ * \brief replace the destructor of a strong pointer
+ * \ingroup sptr
+**/
 bool sptr_set_dtors(t_cm_strong_ptr *ptr, t_cm_dtor dtor);
+/**
+ * \brief replace the destructor of a weak pointer
+ * \ingroup sptr
+**/
 bool sptr_set_dtorw(t_cm_weak_ptr *ptr, t_cm_dtor dtor);
+/**
+ * \brief replace the destructor of an owned pointer
+ * \ingroup sptr
+**/
 bool sptr_set_dtoro(t_cm_owned_ptr *ptr, t_cm_dtor dtor);
+/**
+ * \brief replace the destructor of a unique pointer
+ * \ingroup sptr
+**/
 bool sptr_set_dtoru(t_cm_uniq_ptr *ptr, t_cm_dtor dtor);
 #ifdef C_MINI__SPTR_HAS_GENERIC
 /**
@@ -448,9 +733,32 @@ bool sptr_set_dtoru(t_cm_uniq_ptr *ptr, t_cm_dtor dtor);
 		    t_cm_owned_ptr *: sptr_set_dtoro)(pointer, dtor)
 #endif
 
+/** @} **/
+
+/**
+ * \name Copy
+ * Duplicate or move a handle according to its ownership model.
+ * @{
+**/
+/**
+ * \brief copy a strong pointer, incrementing its strong count
+ * \ingroup sptr
+**/
 t_cm_strong_ptr *sptr_copys(t_cm_strong_ptr *sptr);
+/**
+ * \brief copy a weak pointer, incrementing its weak count
+ * \ingroup sptr
+**/
 t_cm_weak_ptr   *sptr_copyw(t_cm_weak_ptr *weak_ptr);
+/**
+ * \brief copy an owned pointer as a borrowed handle
+ * \ingroup sptr
+**/
 t_cm_owned_ptr   sptr_copyo(t_cm_owned_ptr *owned_ptr);
+/**
+ * \brief move a unique pointer, zeroing the source
+ * \ingroup sptr
+**/
 t_cm_uniq_ptr    sptr_copyu(t_cm_uniq_ptr *ptr);
 #ifdef C_MINI__SPTR_HAS_GENERIC
 /**
@@ -472,9 +780,32 @@ t_cm_uniq_ptr    sptr_copyu(t_cm_uniq_ptr *ptr);
 		    t_cm_owned_ptr *: sptr_copyo)(pointer)
 #endif
 
+/** @} **/
+
+/**
+ * \name Serialization
+ * Dump handles to a file descriptor or render them as strings.
+ * @{
+**/
+/**
+ * \brief dump a strong pointer to fd
+ * \ingroup sptr
+**/
 bool sptr_dumps(int fd, const t_cm_strong_ptr *ptr);
+/**
+ * \brief dump a weak pointer to fd
+ * \ingroup sptr
+**/
 bool sptr_dumpw(int fd, const t_cm_weak_ptr *ptr);
+/**
+ * \brief dump an owned pointer to fd
+ * \ingroup sptr
+**/
 bool sptr_dumpo(int fd, const t_cm_owned_ptr *ptr);
+/**
+ * \brief dump a unique pointer to fd
+ * \ingroup sptr
+**/
 bool sptr_dumpu(int fd, const t_cm_uniq_ptr *ptr);
 #ifdef C_MINI__SPTR_HAS_GENERIC
 /**
@@ -498,9 +829,25 @@ bool sptr_dumpu(int fd, const t_cm_uniq_ptr *ptr);
 		    const t_cm_owned_ptr *: sptr_dumpo)(fd, pointer)
 #endif
 
+/**
+ * \brief render a strong pointer as a newly allocated string
+ * \ingroup sptr
+**/
 char *sptr_to_strings(const t_cm_strong_ptr *sptr);
+/**
+ * \brief render a weak pointer as a newly allocated string
+ * \ingroup sptr
+**/
 char *sptr_to_stringw(const t_cm_weak_ptr *sptr);
+/**
+ * \brief render an owned pointer as a newly allocated string
+ * \ingroup sptr
+**/
 char *sptr_to_stringo(const t_cm_owned_ptr *sptr);
+/**
+ * \brief render a unique pointer as a newly allocated string
+ * \ingroup sptr
+**/
 char *sptr_to_stringu(const t_cm_uniq_ptr *sptr);
 #ifdef C_MINI__SPTR_HAS_GENERIC
 /**
@@ -522,6 +869,13 @@ char *sptr_to_stringu(const t_cm_uniq_ptr *sptr);
 		    const t_cm_owned_ptr *: sptr_to_stringo)(pointer)
 #endif
 
+/** @} **/
+
+/**
+ * \name Ownership transfer
+ * Convert handles in place and move ownership between owned handles.
+ * @{
+**/
 // -- non generic functions
 //
 // make_* vs into_*:
@@ -532,26 +886,102 @@ char *sptr_to_stringu(const t_cm_uniq_ptr *sptr);
 //   caller must discard the source afterwards (the zeroed struct makes auto_*
 //   cleanup and double-delete harmless).
 
+/**
+ * \brief convert a weak pointer into a strong pointer in place
+ * \ingroup sptr
+**/
 t_cm_strong_ptr sptr_into_strong(t_cm_weak_ptr *sptr);
+/**
+ * \brief convert a strong pointer into a weak pointer in place
+ * \ingroup sptr
+**/
 t_cm_weak_ptr   sptr_into_weak(t_cm_strong_ptr *sptr);
+/**
+ * \brief transfer ownership from one owned pointer to another
+ * \ingroup sptr
+**/
 bool sptr_transfer_ownership(t_cm_owned_ptr *to, t_cm_owned_ptr *from);
+/**
+ * \brief move ownership from one owned pointer to another
+ * \ingroup sptr
+**/
 bool sptr_move_ownership(t_cm_owned_ptr *to, t_cm_owned_ptr *from);
+/**
+ * \brief move a unique pointer into dst and zero the source
+ * \ingroup sptr
+**/
 t_cm_uniq_ptr *sptr_uniq_yield(t_cm_uniq_ptr *dst, t_cm_uniq_ptr *from);
+/**
+ * \brief swap two unique pointers
+ * \ingroup sptr
+**/
 bool           sptr_uniq_swap(t_cm_uniq_ptr *sw1, t_cm_uniq_ptr *sw2);
+/** @} **/
 
+/**
+ * \name Metadata box
+ * Inspect and manage the reference-counted metadata box directly.
+ * @{
+**/
 // -- fbox functions
+/**
+ * \brief return the reference count of a metadata box
+ * \ingroup sptr
+**/
 size_t     sptr_fb_get_count(const t_cm_fbox *f);
+/**
+ * \brief increment the reference count of a metadata box
+ * \ingroup sptr
+**/
 bool       sptr_fb_increment(t_cm_fbox *f);
+/**
+ * \brief decrement the reference count of a metadata box
+ * \ingroup sptr
+**/
 bool       sptr_fb_decrement(t_cm_fbox *f);
+/**
+ * \brief check whether a metadata box still has live references
+ * \ingroup sptr
+**/
 bool       sptr_fb_get_cm_data(const t_cm_fbox *f);
+/**
+ * \brief initialize a caller-owned metadata box
+ * \ingroup sptr
+**/
 t_cm_fbox *sptr_fb_init(t_cm_fbox *f, void *d, t_cm_dtor dt);
+/**
+ * \brief allocate and initialize a metadata box
+ * \ingroup sptr
+**/
 t_cm_fbox *sptr_fb_new(void *d, t_cm_dtor dt);
+/** @} **/
 
 #ifdef C_MINI__SPTR_INTERNAL
 
+/**
+ * \name Internal metadata helpers
+ * Ownership tests and reference-count primitives used by the implementation.
+ * @{
+**/
+/**
+ * \brief check whether a strong pointer is the sole owner of its box
+ * \ingroup sptr_internals
+**/
 bool sptri_is_sole_box_owns(const t_cm_strong_ptr *ptr);
+/**
+ * \brief check whether a weak pointer is the sole owner of its box
+ * \ingroup sptr_internals
+**/
 bool sptri_is_sole_box_ownw(const t_cm_weak_ptr *ptr);
+/**
+ * \brief check whether an owned pointer is the sole owner of its box
+ * \ingroup sptr_internals
+**/
 bool sptri_is_sole_box_owno(const t_cm_owned_ptr *ptr);
+/**
+ * \brief check whether a unique pointer is the sole owner of its box
+ * \ingroup sptr_internals
+**/
 bool sptri_is_sole_box_ownu(const t_cm_uniq_ptr *u);
 #	ifdef C_MINI__SPTR_HAS_GENERIC
 /**
@@ -561,7 +991,7 @@ bool sptri_is_sole_box_ownu(const t_cm_uniq_ptr *u);
  * \return true if the pointer is considered an owner of the data, false
  * otherwise
  * \note for specifics, check the doc for sptr_is_sole_box_own<type's letter>
- * \ingroup sptr
+ * \ingroup sptr_internals
 **/
 #		define sptr_is_sole_box_owner(pointer)                                \
 			_Generic((pointer),                                                \
@@ -582,7 +1012,7 @@ bool sptri_is_sole_box_ownu(const t_cm_uniq_ptr *u);
  * \brief increases the strong count (rc) of a meta info box
  * \param b the box to increase the strong count (rc) of
  * \note variation exists for : base size_t, atomic size_t
- * \ingroup sptr
+ * \ingroup sptr_internals
 **/
 void sptri_rc_inc(t_cm_fbox *b);
 /**
@@ -591,7 +1021,7 @@ void sptri_rc_inc(t_cm_fbox *b);
  * \return true if the count was incremented, false if it was already 0
  * \note uses an atomic compare-and-swap loop so that a weak-to-strong
  * promotion cannot race with the last strong release
- * \ingroup sptr
+ * \ingroup sptr_internals
 **/
 bool sptri_rc_try_inc(t_cm_fbox *b);
 /**
@@ -599,7 +1029,7 @@ bool sptri_rc_try_inc(t_cm_fbox *b);
  * \param b the box to decrease the strong count (rc) of
  * \return true if the strong count reached 0, false otherwise
  * \note variation exists for : base size_t, atomic size_t
- * \ingroup sptr
+ * \ingroup sptr_internals
 **/
 bool sptri_rc_dec(t_cm_fbox *b);
 
@@ -607,7 +1037,7 @@ bool sptri_rc_dec(t_cm_fbox *b);
  * \brief increase the weak count (wc) of a meta info box
  * \param b the box to increase the weak count (wc) of
  * \note variation exists for : base size_t, atomic size_t
- * \ingroup sptr
+ * \ingroup sptr_internals
 **/
 void sptri_wc_inc(t_cm_fbox *b);
 /**
@@ -615,7 +1045,7 @@ void sptri_wc_inc(t_cm_fbox *b);
  * \param b the box to decrease the weak count (wc) of
  * \return true if the weak count reached 0, false otherwise
  * \note variation exists for : base size_t, atomic size_t
- * \ingroup sptr
+ * \ingroup sptr_internals
 **/
 bool sptri_wc_dec(t_cm_fbox *b);
 
@@ -624,7 +1054,7 @@ bool sptri_wc_dec(t_cm_fbox *b);
  * \param b the box to get the strong count (rc) of
  * \return the value of strong count (rc)
  * \note variation exists for : base size_t, atomic size_t
- * \ingroup sptr
+ * \ingroup sptr_internals
 **/
 size_t sptri_rc_get(const t_cm_fbox *b);
 /**
@@ -632,12 +1062,18 @@ size_t sptri_rc_get(const t_cm_fbox *b);
  * \param b the box to get the weak count (wc) of
  * \return the value of weak count (wc)
  * \note variation exists for : base size_t, atomic size_t
- * \ingroup sptr
+ * \ingroup sptr_internals
 **/
 size_t sptri_wc_get(const t_cm_fbox *b);
+/** @} **/
 
 #endif // !C_MINI__SPTR_INTERNAL
 
+/**
+ * \name Auto cleanup
+ * Declare handles that are released automatically at scope exit.
+ * @{
+**/
 /**
  * \def auto_strong
  * \brief shortcut to declare an auto deleted strong pointer when variable goes
@@ -666,5 +1102,6 @@ size_t sptri_wc_get(const t_cm_fbox *b);
  * \ingroup sptr
 **/
 #define auto_uniq   __attribute__((cleanup(sptr_deleteu))) t_cm_uniq_ptr
+/** @} **/
 
 #endif //! C_MINI__SPTR
