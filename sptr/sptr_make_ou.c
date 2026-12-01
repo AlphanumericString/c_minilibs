@@ -47,7 +47,8 @@ t_cm_owned_ptr sptr_make_owned_from_raw(void *raw_ptr, t_cm_dtor d) {
 t_cm_owned_ptr sptr_make_owned_from_strong(t_cm_strong_ptr *sp, t_cm_dtor d) {
 	t_cm_owned_ptr ret = (t_cm_owned_ptr){0};
 
-	if (!sp || sptr_get_rc(sp) != 1 || !sp->data) {
+	if (!sp || sptr_get_rc(sp) != 1 || !sp->data ||
+	    sp->data != sp->meta->data) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
 		return (ret);
 	}

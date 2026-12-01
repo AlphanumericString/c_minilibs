@@ -105,12 +105,9 @@ general todo for the project
 ### sptr
 - [~] SPTR-3 fbox fixes
   - [:] SPTR-3.4 re-use fbox logic in strong/weak/owned/uniq delete paths instead of duplicating it (fbox helpers are currently test-only).
-- [x] SPTR-5 NULL/empty policy
-  - [x] reject empty (`data == NULL`) in shared/owned makers: `sptr_make_shared_from_uniq`, `sptr_make_owned_from_uniq`, and shared/owned conversions from strong/owned.
-  - [x] align with the raw/uniq makers; decide whether empty is a valid state at all.
-- [ ] SPTR-6 from_strong validation
-  - [ ] `sptr_make_shared_from_strong` / `sptr_make_owned_from_strong`: require non-NULL `data` and `data == meta->data` (same as the from_weak/from_owned/uniq paths).
-  - [ ] fix the masking test case where invalid data also carries a dtor mismatch (tracked in CC-3).
+- [x] SPTR-6 from_strong validation
+  - [x] `sptr_make_shared_from_strong` / `sptr_make_owned_from_strong`: require non-NULL `data` and `data == meta->data` (same as the from_weak/from_owned/uniq paths).
+  - [x] fix the masking test case where invalid data also carries a dtor mismatch (tracked in CC-3).
 - [ ] SPTR-7 `sptr_make_owned` weak generic
   - [ ] add a `t_cm_weak_ptr *` branch that rejects; mirror `sptr_make_uniq_from_weak`. Prefer a compile-time error; add a dedicated reject function only if really needed.
 - [ ] SPTR-8 dtor mutation policy

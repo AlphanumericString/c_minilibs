@@ -85,7 +85,7 @@ t_cm_strong_ptr sptr_make_shared_from_strong(t_cm_strong_ptr *strong_ptr,
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
 		return ((t_cm_strong_ptr){0});
 	}
-	if (!strong_ptr->data) {
+	if (!strong_ptr->data || strong_ptr->data != strong_ptr->meta->data) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_ILLDATA)
 		return ((t_cm_strong_ptr){0});
 	}

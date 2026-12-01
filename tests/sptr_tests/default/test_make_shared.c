@@ -159,8 +159,8 @@ static void test_sptr_make_shared_from_strong_errors(void) {
 
 	t_cm_strong_ptr res[] = {
 	    sptr_make_shared_from_strong(&s1_dt_as_neq, not_dtor),
-	    sptr_make_shared_from_strong(&s2_data_meta_neq, not_dtor),
-	    sptr_make_shared_from_strong(&s3_data_null, not_dtor),
+	    sptr_make_shared_from_strong(&s2_data_meta_neq, NULL),
+	    sptr_make_shared_from_strong(&s3_data_null, NULL),
 	    sptr_make_shared_from_strong(&s4_meta_none, not_dtor),
 	    sptr_make_shared_from_strong(&s5_data_meta_none, not_dtor),
 	    sptr_make_shared_from_strong(&s6_data_is_meta, not_dtor),

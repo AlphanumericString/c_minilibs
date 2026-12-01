@@ -72,6 +72,8 @@ static void test_sptr_make_owned_from_strong_errors(void) {
 	    (t_cm_fbox){.data = data, .dtor = dtor, .rc = 1, .wc = 1};
 	t_cm_fbox b4_data_null =
 	    (t_cm_fbox){.data = NULL, .dtor = dtor, .rc = 1, .wc = 1};
+	t_cm_fbox b5_data_mismatch =
+	    (t_cm_fbox){.data = data, .dtor = dtor, .rc = 1, .wc = 1};
 
 	t_cm_strong_ptr s0_no_rc = (t_cm_strong_ptr){b0_no_rc.data, &b0_no_rc};
 	t_cm_strong_ptr s1_rc_many =
@@ -80,6 +82,8 @@ static void test_sptr_make_owned_from_strong_errors(void) {
 	    (t_cm_strong_ptr){b2_dt_mismatch.data, &b2_dt_mismatch};
 	t_cm_strong_ptr s3_meta_null = (t_cm_strong_ptr){b3_meta_null.data, NULL};
 	t_cm_strong_ptr s4_data_null = (t_cm_strong_ptr){NULL, &b4_data_null};
+	t_cm_strong_ptr s5_data_mismatch =
+	    (t_cm_strong_ptr){(void *)(data + 12), &b5_data_mismatch};
 
 	t_cm_owned_ptr res[] = {
 	    sptr_make_owned_from_strong(NULL, NULL),
@@ -89,6 +93,7 @@ static void test_sptr_make_owned_from_strong_errors(void) {
 	    sptr_make_owned_from_strong(&s2_dt_mismatch, not_dtor),
 	    sptr_make_owned_from_strong(&s3_meta_null, NULL),
 	    sptr_make_owned_from_strong(&s4_data_null, NULL),
+	    sptr_make_owned_from_strong(&s5_data_mismatch, NULL),
 	};
 
 	assert(!res[0].data && !res[0].meta && !res[0].owner);
@@ -98,6 +103,7 @@ static void test_sptr_make_owned_from_strong_errors(void) {
 	assert(!res[4].data && !res[4].meta && !res[4].owner);
 	assert(!res[5].data && !res[5].meta && !res[5].owner);
 	assert(!res[6].data && !res[6].meta && !res[6].owner);
+	assert(!res[7].data && !res[7].meta && !res[7].owner);
 }
 
 static void test_sptr_make_owned_from_strong_ok(void) {
