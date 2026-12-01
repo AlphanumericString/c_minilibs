@@ -105,12 +105,9 @@ general todo for the project
 ### sptr
 - [~] SPTR-3 fbox fixes
   - [:] SPTR-3.4 re-use fbox logic in strong/weak/owned/uniq delete paths instead of duplicating it (fbox helpers are currently test-only).
-- [x] SPTR-4 alias/empty-source guards
-  - [x] SPTR-4.1 `sptr_move_ownership(&x, &x)`: overriding `dest` is expected, but the source must still be copied; reject self-alias/no-op before deleting `dest`.
-  - [x] SPTR-4.2 `sptr_uniq_yield(&dst, &src)` with empty or self `src`: do not delete `dst` then copy an empty struct; reject/no-op.
-- [ ] SPTR-5 NULL/empty policy
-  - [ ] reject empty (`data == NULL`) in shared/owned makers: `sptr_make_shared_from_uniq`, `sptr_make_owned_from_uniq`, and shared/owned conversions from strong/owned.
-  - [ ] align with the raw/uniq makers; decide whether empty is a valid state at all.
+- [x] SPTR-5 NULL/empty policy
+  - [x] reject empty (`data == NULL`) in shared/owned makers: `sptr_make_shared_from_uniq`, `sptr_make_owned_from_uniq`, and shared/owned conversions from strong/owned.
+  - [x] align with the raw/uniq makers; decide whether empty is a valid state at all.
 - [ ] SPTR-6 from_strong validation
   - [ ] `sptr_make_shared_from_strong` / `sptr_make_owned_from_strong`: require non-NULL `data` and `data == meta->data` (same as the from_weak/from_owned/uniq paths).
   - [ ] fix the masking test case where invalid data also carries a dtor mismatch (tracked in CC-3).

@@ -51,18 +51,22 @@ static void test_sptr_make_shared_from_weak_errors(void) {
 	    (t_cm_fbox){.data = data, .dtor = dtor, .rc = 0, .wc = 9};
 	t_cm_fbox no_c_box =
 	    (t_cm_fbox){.data = data, .dtor = dtor, .rc = 0, .wc = 0};
+	t_cm_fbox data_none_box =
+	    (t_cm_fbox){.data = NULL, .dtor = dtor, .rc = 1, .wc = 1};
 
 	// dt = dtor a=arg, s=source, neq=not equal, none=null;
 	t_cm_weak_ptr w1_dt_as_neq = (t_cm_weak_ptr){&good_box};
 	t_cm_weak_ptr w2_meta_none = (t_cm_weak_ptr){NULL};
 	t_cm_weak_ptr w4_no_c      = (t_cm_weak_ptr){&no_c_box};
 	t_cm_weak_ptr w5_no_rc     = (t_cm_weak_ptr){&no_rc_box};
+	t_cm_weak_ptr w6_no_data   = (t_cm_weak_ptr){&data_none_box};
 
 	t_cm_strong_ptr res[] = {
 	    sptr_make_shared_from_weak(&w1_dt_as_neq, not_dtor),
 	    sptr_make_shared_from_weak(&w2_meta_none, NULL),
 	    sptr_make_shared_from_weak(&w4_no_c, NULL),
 	    sptr_make_shared_from_weak(&w5_no_rc, NULL),
+	    sptr_make_shared_from_weak(&w6_no_data, NULL),
 	    sptr_make_shared_from_weak(NULL, dtor),
 	    sptr_make_shared_from_weak(NULL, NULL),
 	};
@@ -74,6 +78,7 @@ static void test_sptr_make_shared_from_weak_errors(void) {
 	assert(!res[3].data && !res[3].meta);
 	assert(!res[4].data && !res[4].meta);
 	assert(!res[5].data && !res[5].meta);
+	assert(!res[6].data && !res[6].meta);
 }
 static void test_sptr_make_shared_from_weak_ok(void) {
 	void     *data = (void *)0xDEAD;
@@ -364,22 +369,25 @@ static void test_sptr_make_shared_from_uniq_error(void) {
 	t_cm_dtor dtor     = local_dtor;
 	t_cm_dtor not_dtor = other_dtor;
 
-	t_cm_uniq_ptr u0 = (t_cm_uniq_ptr){.data = data, .dtor = dtor};
+	t_cm_uniq_ptr u0  = (t_cm_uniq_ptr){.data = data, .dtor = dtor};
+	t_cm_uniq_ptr u_n = (t_cm_uniq_ptr){.data = NULL, .dtor = dtor};
 
 	t_cm_strong_ptr res[] = {
 	    sptr_make_shared_from_uniq(&u0, not_dtor),
 	    sptr_make_shared_from_uniq(NULL, NULL),
 	    sptr_make_shared_from_uniq(NULL, dtor),
+	    sptr_make_shared_from_uniq(&u_n, NULL),
 	    (t_cm_strong_ptr){0},
 	};
 
 	alloc_set_call_limit(0);
-	res[3] = sptr_make_shared_from_uniq(&u0, dtor);
+	res[4] = sptr_make_shared_from_uniq(&u0, dtor);
 	alloc_set_call_limit(ALLOC_DFT_LIMIT);
 	assert(!res[0].data && !res[0].meta);
 	assert(!res[1].data && !res[1].meta);
 	assert(!res[2].data && !res[2].meta);
 	assert(!res[3].data && !res[3].meta);
+	assert(!res[4].data && !res[4].meta);
 }
 static void test_sptr_make_shared_from_uniq_ok(void) {
 	void     *data = (void *)0xDEAD;

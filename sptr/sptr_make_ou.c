@@ -47,7 +47,7 @@ t_cm_owned_ptr sptr_make_owned_from_raw(void *raw_ptr, t_cm_dtor d) {
 t_cm_owned_ptr sptr_make_owned_from_strong(t_cm_strong_ptr *sp, t_cm_dtor d) {
 	t_cm_owned_ptr ret = (t_cm_owned_ptr){0};
 
-	if (!sp || sptr_get_rc(sp) != 1) {
+	if (!sp || sptr_get_rc(sp) != 1 || !sp->data) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
 		return (ret);
 	}
@@ -75,7 +75,7 @@ t_cm_owned_ptr sptr_make_owned_from_strong(t_cm_strong_ptr *sp, t_cm_dtor d) {
 t_cm_owned_ptr sptr_make_owned_from_owned(t_cm_owned_ptr *owned, t_cm_dtor d) {
 	t_cm_owned_ptr ret = (t_cm_owned_ptr){0};
 
-	if (!owned || !owned->meta) {
+	if (!owned || !owned->meta || !owned->data) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
 		return (ret);
 	}
@@ -104,7 +104,7 @@ t_cm_owned_ptr sptr_make_owned_from_uniq(t_cm_uniq_ptr *uptr, t_cm_dtor d) {
 	t_cm_owned_ptr ret = (t_cm_owned_ptr){0};
 	t_cm_fbox     *f;
 
-	if (!uptr) {
+	if (!uptr || !uptr->data) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
 		return (ret);
 	}
