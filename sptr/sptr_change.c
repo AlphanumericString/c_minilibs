@@ -11,8 +11,8 @@
  * \note converts pointer in-place (increments strong count, decrements
  * weak count); fails if sptr is NULL, weak count is 0, or the strong count is
  * already 0
- * \warning the given weak pointer should be treated as replaced by the returned
- * strong pointer
+ * \warning the given weak pointer is zeroed out on success, so it must not be
+ * used or deleted afterwards (this makes auto_* cleanup and double-delete safe)
  * \ingroup sptr
 **/
 t_cm_strong_ptr sptr_into_strong(t_cm_weak_ptr *sptr) {
@@ -28,6 +28,7 @@ t_cm_strong_ptr sptr_into_strong(t_cm_weak_ptr *sptr) {
 	}
 	ret = (t_cm_strong_ptr){.meta = sptr->meta, .data = sptr->meta->data};
 	sptri_wc_dec(sptr->meta);
+	*sptr = (t_cm_weak_ptr){0};
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__SPTR_LOG_SUCCESS)
 	return (ret);
 }
@@ -38,8 +39,8 @@ t_cm_strong_ptr sptr_into_strong(t_cm_weak_ptr *sptr) {
  * \note converts pointer in-place; decrements strong count and increments
  * weak count; if strong count reaches 0, calls destructor on data and sets data
  * to NULL
- * \warning the given strong pointer should be treated as replaced by the
- * returned weak pointer
+ * \warning the given strong pointer is zeroed out on success, so it must not be
+ * used or deleted afterwards (this makes auto_* cleanup and double-delete safe)
  * \ingroup sptr
 **/
 t_cm_weak_ptr sptr_into_weak(t_cm_strong_ptr *sptr) {
@@ -55,6 +56,7 @@ t_cm_weak_ptr sptr_into_weak(t_cm_strong_ptr *sptr) {
 		sptr->meta->data = NULL;
 	}
 	sptri_wc_inc(sptr->meta);
+	*sptr = (t_cm_strong_ptr){0};
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__SPTR_LOG_SUCCESS)
 	return (ret);
 }

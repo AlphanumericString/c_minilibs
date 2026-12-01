@@ -39,6 +39,11 @@ static void test_sptr_strengthen_errors(void) {
 	assert(!res[1].data && !res[1].meta);
 	assert(!res[2].data && !res[2].meta);
 	assert(!res[3].data && !res[3].meta);
+
+	// failed conversions leave the source untouched
+	assert(w0_no_wc.meta == &b0_no_wc);
+	assert(w1_no_rc.meta == &b1_no_rc);
+	assert(!w2_meta_null.meta);
 }
 
 static void test_sptr_strengthen_ok(void) {
@@ -58,6 +63,10 @@ static void test_sptr_strengthen_ok(void) {
 
 	assert(res[0].data == data && res[0].meta == &b0);
 	assert(res[1].data == data && res[1].meta == &b1);
+
+	// source handles are zeroed out on success
+	assert(!w0.meta);
+	assert(!w1.meta);
 
 	// rc incremented, wc decremented
 	assert(b0.rc == 2 && b0.wc == 0);
@@ -89,6 +98,10 @@ static void test_sptr_weaken_errors(void) {
 	assert(!res[0].meta);
 	assert(!res[1].meta);
 	assert(!res[2].meta);
+
+	// failed conversions leave the source untouched
+	assert(s0_no_rc.meta == &b0_no_rc);
+	assert(!s1_meta_null.meta);
 }
 
 static void test_sptr_weaken_ok(void) {
@@ -116,6 +129,11 @@ static void test_sptr_weaken_ok(void) {
 	assert(res[0].meta == &b0_rc2);
 	assert(res[1].meta == &b1_rc1);
 	assert(res[2].meta == &b2_no_dt);
+
+	// source handles are zeroed out on success
+	assert(!s0.data && !s0.meta);
+	assert(!s1.data && !s1.meta);
+	assert(!s2.data && !s2.meta);
 
 	// s0: rc decremented to 1, wc incremented to 1, dtor not called
 	assert(b0_rc2.rc == 1 && b0_rc2.wc == 1);
