@@ -1,7 +1,6 @@
 #ifndef C_MINI__SPTR
 #define C_MINI__SPTR
 
-#include <assert.h>
 #include <stdbool.h>
 #include <stddef.h>
 
@@ -116,7 +115,7 @@ typedef struct {
  * \param owner ownership boolean
  * \ingroup sptr
 **/
-typedef struct s_cm_rsptr {
+typedef struct s_cm_owned_ptr {
 	void      *data;
 	t_cm_fbox *meta;
 	bool       owner;

@@ -1,4 +1,3 @@
-#include <assert.h>
 #include <stdbool.h>
 
 #define C_MINI__SPTR_INTERNAL

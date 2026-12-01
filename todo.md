@@ -100,10 +100,7 @@ general todo for the project
 ### sptr
 - [~] SPTR-3 fbox fixes
   - [:] SPTR-3.4 re-use fbox logic in strong/weak/owned/uniq delete paths instead of duplicating it (fbox helpers are currently test-only).
-- [x] SPTR-12 dump fixes
-  - [x] `sptr_dump.c`: store the `snprintf` return in `long`/`int` and check `< 0` before casting to `size_t`.
-  - [x] check `dprintf` return and propagate failure; keep NULL pointer dump supported and returning true.
-- [ ] SPTR-13 norming (single ticket, details)
+- [x] SPTR-13 norming (single ticket, details)
   - `t_cm_owned_ptr` leftover tag `s_cm_rsptr`.
   - unused `<assert.h>` in the header and `sptr_change.c`; `stdatomic.h` included when non-atomic.
   - include style: `sptr_internals.c` uses `"smart_pointer.h"`, others use `"sptr/smart_pointer.h"`.

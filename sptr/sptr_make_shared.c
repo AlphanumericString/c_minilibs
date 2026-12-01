@@ -169,7 +169,10 @@ t_cm_strong_ptr sptr_make_shared_from_uniq(t_cm_uniq_ptr *u, t_cm_dtor d) {
 		return ((t_cm_strong_ptr)C_MINI__SPTR_DEFAULT_VAL);
 	}
 	ret.meta = malloc(sizeof(*ret.meta));
-	if (!ret.meta) return ((t_cm_strong_ptr)C_MINI__SPTR_DEFAULT_VAL);
+	if (!ret.meta) {
+		CM_LOG(C_MINI__LEVEL_ERR, C_MINI__SPTR_LOG_EALLOC)
+		return ((t_cm_strong_ptr)C_MINI__SPTR_DEFAULT_VAL);
+	}
 	*(ret.meta) =
 	    (t_cm_fbox){.data = u->data, .dtor = u->dtor, .rc = 1, .wc = 0};
 	ret.data = ret.meta->data;

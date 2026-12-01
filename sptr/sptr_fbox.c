@@ -1,6 +1,6 @@
 #include <stdlib.h>
 #define C_MINI__SPTR_INTERNAL
-#include "smart_pointer.h"
+#include "sptr/smart_pointer.h"
 
 /**
  * \brief get the strong reference count (rc) of an fbox
@@ -90,6 +90,6 @@ t_cm_fbox *sptr_fb_init(t_cm_fbox *f, void *d, t_cm_dtor dt) {
 t_cm_fbox *sptr_fb_new(void *d, t_cm_dtor dt) {
 	t_cm_fbox *f;
 
-	f = calloc(sizeof(*f), 1);
+	f = calloc(1, sizeof(*f));
 	return (sptr_fb_init(f, d, dt));
 }

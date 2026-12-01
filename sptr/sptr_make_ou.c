@@ -142,7 +142,7 @@ t_cm_owned_ptr sptr_make_owned_from_uniq(t_cm_uniq_ptr *uptr, t_cm_dtor d) {
 	}
 	f = malloc(sizeof(*f));
 	if (!f) {
-		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EALLOC)
+		CM_LOG(C_MINI__LEVEL_ERR, C_MINI__SPTR_LOG_EALLOC)
 		return (ret);
 	}
 	*f  = (t_cm_fbox){.data = uptr->data, .dtor = uptr->dtor, 1, 0};
