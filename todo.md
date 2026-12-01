@@ -104,13 +104,10 @@ general todo for the project
 
 ### sptr
 - [~] SPTR-3 fbox fixes
-  - [x] SPTR-3.1 `sptr_fb_get_cm_data(NULL)` must return false, not dereference NULL.
-  - [x] SPTR-3.2 resolve `sptr_fb_init/new` (`rc = 0`) vs `sptr_fb_increment` (rejects `rc = 0`): either init `rc = 1` or allow `0 -> 1`; document the intended box lifecycle.
-  - [x] SPTR-3.3 define `sptr_fb_decrement` ownership/free semantics: it runs the dtor but never frees the box; align with the delete paths or document caller-owned boxes.
   - [:] SPTR-3.4 re-use fbox logic in strong/weak/owned/uniq delete paths instead of duplicating it (fbox helpers are currently test-only).
-- [ ] SPTR-4 alias/empty-source guards
-  - [ ] SPTR-4.1 `sptr_move_ownership(&x, &x)`: overriding `dest` is expected, but the source must still be copied; reject self-alias/no-op before deleting `dest`.
-  - [ ] SPTR-4.2 `sptr_uniq_yield(&dst, &src)` with empty or self `src`: do not delete `dst` then copy an empty struct; reject/no-op.
+- [x] SPTR-4 alias/empty-source guards
+  - [x] SPTR-4.1 `sptr_move_ownership(&x, &x)`: overriding `dest` is expected, but the source must still be copied; reject self-alias/no-op before deleting `dest`.
+  - [x] SPTR-4.2 `sptr_uniq_yield(&dst, &src)` with empty or self `src`: do not delete `dst` then copy an empty struct; reject/no-op.
 - [ ] SPTR-5 NULL/empty policy
   - [ ] reject empty (`data == NULL`) in shared/owned makers: `sptr_make_shared_from_uniq`, `sptr_make_owned_from_uniq`, and shared/owned conversions from strong/owned.
   - [ ] align with the raw/uniq makers; decide whether empty is a valid state at all.

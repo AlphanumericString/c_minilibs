@@ -93,6 +93,8 @@ bool sptr_transfer_ownership(t_cm_owned_ptr *to, t_cm_owned_ptr *from) {
  * \param from the source to move the data from. On success the variable is
  * zeroed out.
  * \return true on success, false otherwise.
+ * \note `dest == from` is rejected before `dest` is deleted, so a self-move
+ * never loses the source.
  * \ingroup sptr
 **/
 bool sptr_move_ownership(t_cm_owned_ptr *dest, t_cm_owned_ptr *from) {
@@ -100,6 +102,10 @@ bool sptr_move_ownership(t_cm_owned_ptr *dest, t_cm_owned_ptr *from) {
 
 	if (!dest || !from || !from->meta || !from->owner ||
 	    sptr_get_rc(from) != 1) {
+		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
+		return (false);
+	}
+	if (dest == from) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
 		return (false);
 	}
@@ -119,10 +125,18 @@ bool sptr_move_ownership(t_cm_owned_ptr *dest, t_cm_owned_ptr *from) {
  * \return destination on success, null on error
  * \note if destination's data exist calls sptr_delete() on destination
  * beforehand
+ * \note an empty source (`src->data == NULL`) or `dst == src` is rejected
+ * without touching destination
  * \ingroup sptr
 **/
 t_cm_uniq_ptr *sptr_uniq_yield(t_cm_uniq_ptr *dst, t_cm_uniq_ptr *src) {
 	if (!dst || !src) {
+		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
+		return (NULL);
+	}
+	// rejecting self-yield and empty sources before touching dst avoids
+	// destroying dst and then overwriting it with an empty struct
+	if (dst == src || !src->data) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
 		return (NULL);
 	}

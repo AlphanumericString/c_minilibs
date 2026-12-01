@@ -245,6 +245,7 @@ static void test_sptr_move_o_errors(void) {
 	    sptr_move_ownership(&o0_dst, &o3_rc_many),
 	    sptr_move_ownership(&o0_dst, &o4_src_meta_nil),
 	    sptr_move_ownership(&o5_dst_non_null, &o6_ok),
+	    sptr_move_ownership(&o6_ok, &o6_ok),
 	};
 
 	assert(!res[0]);
@@ -255,6 +256,10 @@ static void test_sptr_move_o_errors(void) {
 	assert(!res[5]);
 	assert(!res[6]);
 	assert(!res[7]);
+	assert(!res[8]);
+	// a self-move must leave the source (and therefore destination) intact
+	assert(o6_ok.owner == true);
+	assert(o6_ok.meta == &b3_ok && o6_ok.data == data);
 }
 
 static void test_sptr_move_o_ok(void) {
@@ -302,18 +307,26 @@ NO_COV void test_sptr_move_o(void) {
 
 // yield (sptr_uniq_yield)
 static void test_sptr_yield_errors(void) {
-	void         *data = (void *)0xDEAD;
-	t_cm_uniq_ptr u    = (t_cm_uniq_ptr){.data = data, .dtor = NULL};
+	void         *data  = (void *)0xDEAD;
+	t_cm_uniq_ptr u     = (t_cm_uniq_ptr){.data = data, .dtor = NULL};
+	t_cm_uniq_ptr self  = (t_cm_uniq_ptr){.data = data, .dtor = NULL};
+	t_cm_uniq_ptr empty = (t_cm_uniq_ptr){0};
 
 	t_cm_uniq_ptr *res[] = {
-	    sptr_uniq_yield(NULL, NULL),
-	    sptr_uniq_yield(&u, NULL),
-	    sptr_uniq_yield(NULL, &u),
+	    sptr_uniq_yield(NULL, NULL), sptr_uniq_yield(&u, NULL),
+	    sptr_uniq_yield(NULL, &u),   sptr_uniq_yield(&self, &self),
+	    sptr_uniq_yield(&u, &empty),
 	};
 
 	assert(!res[0]);
 	assert(!res[1]);
 	assert(!res[2]);
+	assert(!res[3]);
+	assert(!res[4]);
+	// rejected calls must not delete or zero the destination/source
+	assert(self.data == data);
+	assert(u.data == data);
+	assert(!empty.data);
 }
 
 static void test_sptr_yield_ok(void) {
