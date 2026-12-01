@@ -151,6 +151,7 @@ t_cm_weak_ptr sptr_make_weak_from_strong(t_cm_strong_ptr *s);
 	    t_cm_strong_ptr *: sptr_make_weak_from_strong)(pointer)
 
 t_cm_owned_ptr sptr_make_owned_from_raw(void *raw_ptr, t_cm_dtor d);
+t_cm_owned_ptr sptr_make_owned_from_weak(t_cm_weak_ptr *w, t_cm_dtor d);
 t_cm_owned_ptr sptr_make_owned_from_strong(t_cm_strong_ptr *strong_ptr,
                                            t_cm_dtor        d);
 t_cm_owned_ptr sptr_make_owned_from_owned(t_cm_owned_ptr *owned, t_cm_dtor d);
@@ -158,14 +159,19 @@ t_cm_owned_ptr sptr_make_owned_from_uniq(t_cm_uniq_ptr *uniq_ptr, t_cm_dtor d);
 /**
  * \def sptr_make_owned(pointer, dtor)
  * \brief _generic macro to re-direct to sptr_make_owned*
- * \param pointer pointer to wrap (raw pointer, strong ptr, or owned ptr)
+ * \param pointer pointer to wrap (raw pointer, weak ptr, strong ptr, owned ptr,
+ * or uniq ptr)
  * \param dtor destructor callback to call when freeing pointer
  * \return owned pointer struct (t_cm_owned_ptr)
+ * \note a weak pointer cannot be promoted to an owned pointer (the weak pointer
+ * does not keep the object alive); that branch rejects and returns an empty
+ * struct
  * \note for specifics, check the doc for sptr_make_owned_from_<type>
  * \ingroup sptr
 **/
 #define sptr_make_owned(pointer, dtor)                                         \
 	_Generic((pointer),                                                        \
+	    t_cm_weak_ptr *: sptr_make_owned_from_weak,                            \
 	    t_cm_strong_ptr *: sptr_make_owned_from_strong,                        \
 	    t_cm_owned_ptr *: sptr_make_owned_from_owned,                          \
 	    t_cm_uniq_ptr *: sptr_make_owned_from_uniq,                            \

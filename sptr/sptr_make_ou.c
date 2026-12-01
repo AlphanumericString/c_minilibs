@@ -35,6 +35,24 @@ t_cm_owned_ptr sptr_make_owned_from_raw(void *raw_ptr, t_cm_dtor d) {
 	return (ret);
 }
 /**
+ * \brief attempt to create an owned pointer from a weak pointer
+ * \param w the source weak pointer
+ * \param _ the dtor to try to set (ignored)
+ * \return a zero-filled owned pointer
+ * \warning this is an illegal operation: a weak pointer does not keep the
+ * object alive, so it cannot become an owner. Implemented purely to warn
+ * people. Mirrors sptr_make_uniq_from_weak.
+ * \ingroup sptr
+**/
+t_cm_owned_ptr sptr_make_owned_from_weak(t_cm_weak_ptr *w, t_cm_dtor _) {
+	if (!w) {
+		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
+		return ((t_cm_owned_ptr){0});
+	}
+	CM_LOG(C_MINI__LEVEL_ERR, C_MINI__SPTR_LOG_ILL)
+	return ((t_cm_owned_ptr){0});
+}
+/**
  * \brief create an owned pointer from a strong pointer
  * \param sp the strong pointer to convert
  * \param d destructor to use when the object will be deallocated

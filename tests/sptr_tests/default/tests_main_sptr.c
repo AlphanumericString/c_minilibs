@@ -102,6 +102,7 @@ NO_COV int main(void) {
 	test_sptr_make_weak_from_weak();
 	test_sptr_make_weak_from_strong();
 	test_sptr_make_owned_from_raw();
+	test_sptr_make_owned_from_weak();
 	test_sptr_make_owned_from_strong();
 	test_sptr_make_owned_from_owned();
 	test_sptr_make_owned_from_uniq();

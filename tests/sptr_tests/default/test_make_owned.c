@@ -56,6 +56,38 @@ NO_COV void test_sptr_make_owned_from_raw(void) {
 	test_sptr_make_owned_from_raw_ok();
 }
 
+// make_owned_from_weak (always illegal)
+NO_COV void test_sptr_make_owned_from_weak(void) {
+	void     *data = (void *)0xDEAD;
+	t_cm_dtor dtor = local_dtor;
+
+	t_cm_fbox b0 = (t_cm_fbox){.data = data, .dtor = dtor, .rc = 1, .wc = 1};
+	t_cm_fbox b1 = (t_cm_fbox){.data = data, .dtor = dtor, .rc = 0, .wc = 1};
+
+	t_cm_weak_ptr w0 = (t_cm_weak_ptr){&b0};
+	t_cm_weak_ptr w1 = (t_cm_weak_ptr){&b1};
+	t_cm_weak_ptr w2 = (t_cm_weak_ptr){NULL};
+
+	t_cm_owned_ptr res[] = {
+	    sptr_make_owned_from_weak(&w0, NULL),
+	    sptr_make_owned_from_weak(&w0, dtor),
+	    sptr_make_owned_from_weak(&w1, NULL),
+	    sptr_make_owned_from_weak(&w2, NULL),
+	    sptr_make_owned_from_weak(NULL, NULL),
+	    sptr_make_owned(&w0, dtor),
+	};
+
+	assert(!res[0].data && !res[0].meta && !res[0].owner);
+	assert(!res[1].data && !res[1].meta && !res[1].owner);
+	assert(!res[2].data && !res[2].meta && !res[2].owner);
+	assert(!res[3].data && !res[3].meta && !res[3].owner);
+	assert(!res[4].data && !res[4].meta && !res[4].owner);
+	assert(!res[5].data && !res[5].meta && !res[5].owner);
+
+	// the rejected conversion must not touch the source box
+	assert(sptr_fb_get_count(&b0) == 1 && sptri_wc_get(&b0) == 1);
+}
+
 // make_owned_from_strong
 static void test_sptr_make_owned_from_strong_errors(void) {
 	void     *data     = (void *)0xDEAD;

@@ -20,6 +20,7 @@ void test_sptr_make_weak_from_weak(void);
 void test_sptr_make_weak_from_strong(void);
 // make_owned
 void test_sptr_make_owned_from_raw(void);
+void test_sptr_make_owned_from_weak(void);
 void test_sptr_make_owned_from_strong(void);
 void test_sptr_make_owned_from_owned(void);
 void test_sptr_make_owned_from_uniq(void);
