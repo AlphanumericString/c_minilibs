@@ -169,6 +169,15 @@ NO_COV void test_sptr_dumps(void) {
 	alloc_set_call_limit(ALLOC_DFT_LIMIT);
 	close(pfd[0]);
 	close(pfd[1]);
+
+	// a failing write must be reported
+	assert(pipe(pfd) == 0);
+	int bad = dup(pfd[0]);
+	assert(bad >= 0);
+	close(bad);
+	assert(sptr_dumps(bad, NULL) == false);
+	close(pfd[0]);
+	close(pfd[1]);
 }
 
 NO_COV void test_sptr_dumpw(void) {
@@ -206,6 +215,15 @@ NO_COV void test_sptr_dumpw(void) {
 	alloc_set_call_limit(0);
 	assert(sptr_dumpw(pfd[1], &w) == false);
 	alloc_set_call_limit(ALLOC_DFT_LIMIT);
+	close(pfd[0]);
+	close(pfd[1]);
+
+	// a failing write must be reported
+	assert(pipe(pfd) == 0);
+	int bad = dup(pfd[0]);
+	assert(bad >= 0);
+	close(bad);
+	assert(sptr_dumpw(bad, NULL) == false);
 	close(pfd[0]);
 	close(pfd[1]);
 }
@@ -248,6 +266,15 @@ NO_COV void test_sptr_dumpo(void) {
 	alloc_set_call_limit(ALLOC_DFT_LIMIT);
 	close(pfd[0]);
 	close(pfd[1]);
+
+	// a failing write must be reported
+	assert(pipe(pfd) == 0);
+	int bad = dup(pfd[0]);
+	assert(bad >= 0);
+	close(bad);
+	assert(sptr_dumpo(bad, NULL) == false);
+	close(pfd[0]);
+	close(pfd[1]);
 }
 
 NO_COV void test_sptr_dumpu(void) {
@@ -283,6 +310,15 @@ NO_COV void test_sptr_dumpu(void) {
 	alloc_set_call_limit(0);
 	assert(sptr_dumpu(pfd[1], &u) == false);
 	alloc_set_call_limit(ALLOC_DFT_LIMIT);
+	close(pfd[0]);
+	close(pfd[1]);
+
+	// a failing write must be reported
+	assert(pipe(pfd) == 0);
+	int bad = dup(pfd[0]);
+	assert(bad >= 0);
+	close(bad);
+	assert(sptr_dumpu(bad, NULL) == false);
 	close(pfd[0]);
 	close(pfd[1]);
 }

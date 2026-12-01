@@ -1,4 +1,3 @@
-#include <assert.h>
 #include <stdbool.h>
 
 #define C_MINI__SPTR_INTERNAL
@@ -9,20 +8,29 @@
  * \param sptr weak pointer to strengthen
  * \return strong pointer on success, or a zeroed strong pointer on failure
  * \note converts pointer in-place (increments strong count, decrements
- * weak count); fails if sptr is NULL or weak count is 0
- * \warning the given weak pointer should be treated as replaced by the returned
- * strong pointer
+ * weak count); fails if sptr is NULL, weak count is 0, or the strong count is
+ * already 0
+ * \note consumes the weak handle: it is zeroed out on success, so the caller
+ * must discard the source afterwards (the zeroed struct makes auto_* cleanup
+ * and double-delete harmless)
  * \ingroup sptr
 **/
 t_cm_strong_ptr sptr_into_strong(t_cm_weak_ptr *sptr) {
-	if (!sptr || sptr_get_wc(sptr) == 0 || sptr_get_rc(sptr) == 0) {
+	t_cm_strong_ptr ret;
+
+	if (!sptr || !sptr->meta || sptr_get_weakcount_w(sptr) == 0) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_ILLDATA)
-		return ((t_cm_strong_ptr){0});
+		return ((t_cm_strong_ptr)C_MINI__SPTR_DEFAULT_VAL);
 	}
-	sptri_rc_inc(sptr->meta);
+	if (!sptri_rc_try_inc(sptr->meta)) {
+		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_ILLDATA)
+		return ((t_cm_strong_ptr)C_MINI__SPTR_DEFAULT_VAL);
+	}
+	ret = (t_cm_strong_ptr){.meta = sptr->meta, .data = sptr->meta->data};
 	sptri_wc_dec(sptr->meta);
+	*sptr = (t_cm_weak_ptr)C_MINI__SPTR_DEFAULT_VAL;
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__SPTR_LOG_SUCCESS)
-	return ((t_cm_strong_ptr){.meta = sptr->meta, .data = sptr->meta->data});
+	return (ret);
 }
 /**
  * \brief weakens a strong pointer to a weak pointer
@@ -31,23 +39,27 @@ t_cm_strong_ptr sptr_into_strong(t_cm_weak_ptr *sptr) {
  * \note converts pointer in-place; decrements strong count and increments
  * weak count; if strong count reaches 0, calls destructor on data and sets data
  * to NULL
- * \warning the given strong pointer should be treated as replaced by the
- * returned weak pointer
+ * \note consumes the strong handle: it is zeroed out on success, so the caller
+ * must discard the source afterwards (the zeroed struct makes auto_* cleanup
+ * and double-delete harmless)
  * \ingroup sptr
 **/
 t_cm_weak_ptr sptr_into_weak(t_cm_strong_ptr *sptr) {
-	if (!sptr || sptr_get_rc(sptr) == 0) {
+	t_cm_weak_ptr ret;
+
+	if (!sptr || !sptr->meta || sptr_get_strongcount_s(sptr) == 0) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
-		return ((t_cm_weak_ptr){0});
+		return ((t_cm_weak_ptr)C_MINI__SPTR_DEFAULT_VAL);
 	}
-	sptri_rc_dec(sptr->meta);
-	if (!sptri_rc_get(sptr->meta)) {
+	ret = (t_cm_weak_ptr){sptr->meta};
+	if (sptri_rc_dec(sptr->meta)) {
 		if (sptr->meta->dtor) sptr->meta->dtor(sptr->meta->data);
 		sptr->meta->data = NULL;
 	}
 	sptri_wc_inc(sptr->meta);
+	*sptr = (t_cm_strong_ptr)C_MINI__SPTR_DEFAULT_VAL;
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__SPTR_LOG_SUCCESS)
-	return ((t_cm_weak_ptr){sptr->meta});
+	return (ret);
 }
 /**
  * \brief steals the ownership of an owned pointer
@@ -82,13 +94,19 @@ bool sptr_transfer_ownership(t_cm_owned_ptr *to, t_cm_owned_ptr *from) {
  * \param from the source to move the data from. On success the variable is
  * zeroed out.
  * \return true on success, false otherwise.
+ * \note `dest == from` is rejected before `dest` is deleted, so a self-move
+ * never loses the source.
  * \ingroup sptr
 **/
 bool sptr_move_ownership(t_cm_owned_ptr *dest, t_cm_owned_ptr *from) {
 	t_cm_owned_ptr r;
 
 	if (!dest || !from || !from->meta || !from->owner ||
-	    sptr_get_rc(from) != 1) {
+	    sptr_get_strongcount_o(from) != 1) {
+		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
+		return (false);
+	}
+	if (dest == from) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
 		return (false);
 	}
@@ -97,7 +115,7 @@ bool sptr_move_ownership(t_cm_owned_ptr *dest, t_cm_owned_ptr *from) {
 		return (false);
 	}
 	r     = *from;
-	*from = (t_cm_owned_ptr){0};
+	*from = (t_cm_owned_ptr)C_MINI__SPTR_DEFAULT_VAL;
 	*dest = r;
 	return (true);
 }
@@ -108,6 +126,8 @@ bool sptr_move_ownership(t_cm_owned_ptr *dest, t_cm_owned_ptr *from) {
  * \return destination on success, null on error
  * \note if destination's data exist calls sptr_delete() on destination
  * beforehand
+ * \note an empty source (`src->data == NULL`) or `dst == src` is rejected
+ * without touching destination
  * \ingroup sptr
 **/
 t_cm_uniq_ptr *sptr_uniq_yield(t_cm_uniq_ptr *dst, t_cm_uniq_ptr *src) {
@@ -115,9 +135,15 @@ t_cm_uniq_ptr *sptr_uniq_yield(t_cm_uniq_ptr *dst, t_cm_uniq_ptr *src) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
 		return (NULL);
 	}
-	if (dst->data) sptr_delete(dst);
+	// rejecting self-yield and empty sources before touching dst avoids
+	// destroying dst and then overwriting it with an empty struct
+	if (dst == src || !src->data) {
+		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
+		return (NULL);
+	}
+	if (dst->data) sptr_deleteu(dst);
 	*dst = *src;
-	*src = (t_cm_uniq_ptr){0};
+	*src = (t_cm_uniq_ptr)C_MINI__SPTR_DEFAULT_VAL;
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__SPTR_LOG_SUCCESS)
 	return (dst);
 }

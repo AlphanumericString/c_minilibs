@@ -102,6 +102,7 @@ NO_COV int main(void) {
 	test_sptr_make_weak_from_weak();
 	test_sptr_make_weak_from_strong();
 	test_sptr_make_owned_from_raw();
+	test_sptr_make_owned_from_weak();
 	test_sptr_make_owned_from_strong();
 	test_sptr_make_owned_from_owned();
 	test_sptr_make_owned_from_uniq();
@@ -120,6 +121,14 @@ NO_COV int main(void) {
 	test_cm_fbox_get_cm_data();
 	test_cm_fbox_init();
 	test_cm_fbox_new();
+
+#ifdef C_MINI__SPTR_THREADED
+	CM_LOG(C_MINI__LEVEL_ALWAYS, "", )
+	CM_LOG(C_MINI__LEVEL_ALWAYS, "Threaded", )
+	CM_LOG(C_MINI__LEVEL_ALWAYS, "", )
+	test_sptr_threaded_refcount();
+	test_sptr_threaded_weak();
+#endif
 
 	CM_LOG(C_MINI__LEVEL_ALWAYS, "All SPTR tests completed successfully.", )
 

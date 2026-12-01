@@ -15,6 +15,7 @@ override MODULES		:= da dsu hp ill lru_cache rb sptr tls tpm
 
 ## per-module define used by the multi-threaded test build
 override MT_DEFS_rb		:= -DC_MINI__RB_THREADED
+override MT_DEFS_sptr	:= -DC_MINI__SPTR_THREADED
 
 ## TOOLS
 override CC				:= clang
@@ -103,7 +104,7 @@ override CRITICAL_FAIL	:= $(TXT_RESET)$(FG_RED)$(TXT_UNDERLINE)
 MODULE		?=
 
 ## modules that get a separate multi-threaded test binary (space separated)
-MT_MODULES	?= rb
+MT_MODULES	?= rb sptr
 
 ## enable the selected modules' threaded build defines
 CM_THREADED	?= 0

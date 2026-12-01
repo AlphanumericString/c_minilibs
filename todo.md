@@ -11,19 +11,33 @@ general todo for the project
 
 ### Coverage
 - [:] multi-threaded tests (needs re-compilation for `#ifdef` branches)
-  - [ ] sptr
-  - [x] rb
+  - [ ] sptr (tests tracked in CC-3)
 - [:] da -> oscillation around boundary with `auto_shrink`
-- [x] restrict MT tests to specific modules
-- [x] add MT tests to coverage mapping
 
 ### Tooling / CI
 - [:] GitHub CI
   - [:] add cppcheck step
   - [ ] add minimum coverage requirement before main
-  - [x] norm
-  - [x] restrict run to only needed
 - [ ] detect glibc < 2.34 and auto-add `-lrt` for `shm_open` (magic `rb` backend).
+
+### Logging / shared runtime
+- [ ] CC-1 `console_lock` / thread-safe logging ownership
+  - `console_lock` is defined in `sptr/smart_pointer.h` (zero-initialized, not `PTHREAD_MUTEX_INITIALIZER`) and in `tpm/tpm_worker.c`; linking sptr + tpm gives `multiple definition of console_lock`.
+  - [ ] move the single definition to `common_base` (or a dedicated `.c`) with `PTHREAD_MUTEX_INITIALIZER`; headers only declare `extern`.
+  - [ ] remove the `C_MINI__LOG_THREADSAFE` forcing from `sptr/smart_pointer.h`; make thread-safe logging opt-in like other modules.
+  - [ ] verify sptr and tpm link together.
+- [ ] CC-2 `common_base/log.h` include guard
+  - `C_MINI__CB_LOG` is tested at line 1 but never defined; add the define so repeated includes are cheap/no-op.
+
+### Testing
+- [ ] CC-3 better tests (global)
+  - [ ] sptr: empty uniq into shared/owned; fbox `get(NULL)`; fbox `new` + `increment`; fbox decrement ownership/free; `into_*` source reuse / `auto_*` cleanup; self move/yield and empty yield; borrowed owned `is_uniq`; uniq `is_shared` vs `get_rc`; from_strong data/meta mismatch with NULL dtor; `make_owned_from_owned` `rc == 0`; transfer ownership refcount balance; dtor mutation with `rc != 1`; `make_owned` weak generic; MT refcount tests.
+
+### README / docs
+- [ ] CC-4 README `sptr` section
+  - `uniq` is not backed by a metadata box.
+  - document the `owned` borrowed mode, `auto_*`, and the fbox helpers.
+  - document the thread-safety guarantees.
 
 ## Documentation
 
@@ -31,7 +45,7 @@ general todo for the project
   - [:] add resources for new modules
   - [:] resources on current modules - read for ideas on what to add/do
 - [~] polish current module docs
-  - [x] rb
+  - [>] sptr
   - [ ] tls
   - [ ] tpm
 - [:] real-project examples
@@ -84,7 +98,16 @@ general todo for the project
 - [:] scatter/gather helpers for multi-buffer push/pop
 
 ### sptr
-- [ ] package `_Generic` in `#ifdef` blocks and check compile ok for older C versions.
+- [~] SPTR-3 fbox fixes
+  - [:] SPTR-3.4 re-use fbox logic in strong/weak/owned/uniq delete paths instead of duplicating it (fbox helpers are currently test-only).
+- [x] SPTR-13 norming (single ticket, details)
+  - `t_cm_owned_ptr` leftover tag `s_cm_rsptr`.
+  - unused `<assert.h>` in the header and `sptr_change.c`; `stdatomic.h` included when non-atomic.
+  - include style: `sptr_internals.c` uses `"smart_pointer.h"`, others use `"sptr/smart_pointer.h"`.
+  - `sptr_fb_new` uses `calloc(sizeof(*f), 1)` (swapped args; harmless).
+  - `sptr_make_shared_from_uniq` missing EALLOC log; `sptr_make_owned_from_uniq` logs WARN instead of ERR.
+  - `sptr_internals.c` / `sptr_is.c` log SUCCESS on invalid/false results; align with EARG.
+  - `sptr_dump.c` `%p` function-pointer cast is inconsistent across the four variants.
 
 ### tls
 - [ ] `ftls` -> xmacros for more than 1 struct
