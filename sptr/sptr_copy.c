@@ -15,7 +15,7 @@ t_cm_strong_ptr *sptr_copys(t_cm_strong_ptr *strong_ptr) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
 		return (NULL);
 	}
-	if (!sptr_get_rc(strong_ptr)) {
+	if (!sptr_get_strongcount_s(strong_ptr)) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_ILLDATA)
 		return (NULL);
 	}
@@ -37,7 +37,7 @@ t_cm_weak_ptr *sptr_copyw(t_cm_weak_ptr *weak_ptr) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
 		return (NULL);
 	}
-	if (!sptr_get_wc(weak_ptr)) {
+	if (!sptr_get_weakcount_w(weak_ptr)) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_ILLDATA)
 		return (NULL);
 	}
@@ -62,7 +62,7 @@ t_cm_owned_ptr sptr_copyo(t_cm_owned_ptr *owned_ptr) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
 		return ((t_cm_owned_ptr)C_MINI__SPTR_DEFAULT_VAL);
 	}
-	if (!sptr_get_rc(owned_ptr)) {
+	if (!sptr_get_strongcount_o(owned_ptr)) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_ILLDATA)
 		return ((t_cm_owned_ptr)C_MINI__SPTR_DEFAULT_VAL);
 	}

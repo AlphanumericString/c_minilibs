@@ -120,3 +120,9 @@ void test_sptr_transfer_o(void);
 void test_sptr_move_o(void);
 void test_sptr_yield(void);
 void test_sptr_swap(void);
+
+#ifdef C_MINI__SPTR_THREADED
+// [mt]
+void test_sptr_threaded_refcount(void);
+void test_sptr_threaded_weak(void);
+#endif

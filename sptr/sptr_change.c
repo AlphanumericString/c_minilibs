@@ -19,7 +19,7 @@
 t_cm_strong_ptr sptr_into_strong(t_cm_weak_ptr *sptr) {
 	t_cm_strong_ptr ret;
 
-	if (!sptr || !sptr->meta || sptr_get_wc(sptr) == 0) {
+	if (!sptr || !sptr->meta || sptr_get_weakcount_w(sptr) == 0) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_ILLDATA)
 		return ((t_cm_strong_ptr)C_MINI__SPTR_DEFAULT_VAL);
 	}
@@ -48,7 +48,7 @@ t_cm_strong_ptr sptr_into_strong(t_cm_weak_ptr *sptr) {
 t_cm_weak_ptr sptr_into_weak(t_cm_strong_ptr *sptr) {
 	t_cm_weak_ptr ret;
 
-	if (!sptr || !sptr->meta || sptr_get_rc(sptr) == 0) {
+	if (!sptr || !sptr->meta || sptr_get_strongcount_s(sptr) == 0) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
 		return ((t_cm_weak_ptr)C_MINI__SPTR_DEFAULT_VAL);
 	}
@@ -103,7 +103,7 @@ bool sptr_move_ownership(t_cm_owned_ptr *dest, t_cm_owned_ptr *from) {
 	t_cm_owned_ptr r;
 
 	if (!dest || !from || !from->meta || !from->owner ||
-	    sptr_get_rc(from) != 1) {
+	    sptr_get_strongcount_o(from) != 1) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
 		return (false);
 	}
@@ -142,7 +142,7 @@ t_cm_uniq_ptr *sptr_uniq_yield(t_cm_uniq_ptr *dst, t_cm_uniq_ptr *src) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
 		return (NULL);
 	}
-	if (dst->data) sptr_delete(dst);
+	if (dst->data) sptr_deleteu(dst);
 	*dst = *src;
 	*src = (t_cm_uniq_ptr)C_MINI__SPTR_DEFAULT_VAL;
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__SPTR_LOG_SUCCESS)

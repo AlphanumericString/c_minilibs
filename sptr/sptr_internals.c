@@ -1,7 +1,7 @@
 #define C_MINI__SPTR_INTERNAL
 #include "smart_pointer.h"
 
-#ifdef C_MINI__SPTR_ATOMIC
+#ifdef C_MINI__SPTR_THREADED
 void sptri_rc_inc(t_cm_fbox *b) {
 	atomic_fetch_add_explicit(&b->rc, 1, memory_order_acq_rel);
 }

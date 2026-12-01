@@ -122,6 +122,14 @@ NO_COV int main(void) {
 	test_cm_fbox_init();
 	test_cm_fbox_new();
 
+#ifdef C_MINI__SPTR_THREADED
+	CM_LOG(C_MINI__LEVEL_ALWAYS, "", )
+	CM_LOG(C_MINI__LEVEL_ALWAYS, "Threaded", )
+	CM_LOG(C_MINI__LEVEL_ALWAYS, "", )
+	test_sptr_threaded_refcount();
+	test_sptr_threaded_weak();
+#endif
+
 	CM_LOG(C_MINI__LEVEL_ALWAYS, "All SPTR tests completed successfully.", )
 
 	return (0);

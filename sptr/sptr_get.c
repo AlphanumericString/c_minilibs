@@ -18,7 +18,7 @@ const void *sptr_getsc(const t_cm_strong_ptr *sptr) {
 		return (NULL);
 	}
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__SPTR_LOG_SUCCESS)
-	if (!sptr_get_rc(sptr)) return (NULL);
+	if (!sptr_get_strongcount_s(sptr)) return (NULL);
 	return (sptr->data);
 }
 /**
@@ -35,7 +35,7 @@ const void *sptr_getwc(const t_cm_weak_ptr *sptr) {
 		return (NULL);
 	}
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__SPTR_LOG_SUCCESS)
-	if (!sptr_get_rc(sptr)) return (NULL);
+	if (!sptr_get_strongcount_w(sptr)) return (NULL);
 	return (sptr->meta->data);
 }
 /**
@@ -45,7 +45,7 @@ const void *sptr_getwc(const t_cm_weak_ptr *sptr) {
  * \ingroup sptr
 **/
 const void *sptr_getoc(const t_cm_owned_ptr *o) {
-	if (!o || !o->meta || sptr_get_rc(o) != 1) {
+	if (!o || !o->meta || sptr_get_strongcount_o(o) != 1) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
 		return (NULL);
 	}
@@ -244,7 +244,7 @@ size_t sptr_get_weakcount_u(const t_cm_uniq_ptr *u) {
  * \ingroup sptr
 **/
 t_cm_dtor sptr_get_dtors(const t_cm_strong_ptr *ptr) {
-	if (!ptr || !sptr_get_rc(ptr)) {
+	if (!ptr || !sptr_get_strongcount_s(ptr)) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
 		return (NULL);
 	}
@@ -259,7 +259,8 @@ t_cm_dtor sptr_get_dtors(const t_cm_strong_ptr *ptr) {
  * \ingroup sptr
 **/
 t_cm_dtor sptr_get_dtorw(const t_cm_weak_ptr *ptr) {
-	if (!ptr || !ptr->meta || !sptr_get_wc(ptr) || !sptr_get_rc(ptr)) {
+	if (!ptr || !ptr->meta || !sptr_get_weakcount_w(ptr) ||
+	    !sptr_get_strongcount_w(ptr)) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
 		return (NULL);
 	}
@@ -274,7 +275,7 @@ t_cm_dtor sptr_get_dtorw(const t_cm_weak_ptr *ptr) {
  * \ingroup sptr
 **/
 t_cm_dtor sptr_get_dtoro(const t_cm_owned_ptr *ptr) {
-	if (!ptr || !ptr->meta || !sptr_get_rc(ptr)) {
+	if (!ptr || !ptr->meta || !sptr_get_strongcount_o(ptr)) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
 		return (NULL);
 	}
@@ -310,7 +311,7 @@ t_cm_dtor sptr_get_dtoru(const t_cm_uniq_ptr *ptr) {
  * \ingroup sptr
 **/
 bool sptr_set_dtors(t_cm_strong_ptr *ptr, t_cm_dtor dtor) {
-	if (!ptr || !ptr->meta || sptr_get_rc(ptr) != 1) {
+	if (!ptr || !ptr->meta || sptr_get_strongcount_s(ptr) != 1) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
 		return (false);
 	}
@@ -328,7 +329,8 @@ bool sptr_set_dtors(t_cm_strong_ptr *ptr, t_cm_dtor dtor) {
 **/
 bool sptr_set_dtorw(t_cm_weak_ptr *ptr, t_cm_dtor dtor) {
 
-	if (!ptr || !ptr->meta || !sptr_get_wc(ptr) || !sptr_get_rc(ptr)) {
+	if (!ptr || !ptr->meta || !sptr_get_weakcount_w(ptr) ||
+	    !sptr_get_strongcount_w(ptr)) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
 		return (false);
 	}
@@ -345,7 +347,7 @@ bool sptr_set_dtorw(t_cm_weak_ptr *ptr, t_cm_dtor dtor) {
  * \ingroup sptr
 **/
 bool sptr_set_dtoro(t_cm_owned_ptr *ptr, t_cm_dtor dtor) {
-	if (!ptr || !ptr->owner || !ptr->meta || sptr_get_rc(ptr) != 1) {
+	if (!ptr || !ptr->owner || !ptr->meta || sptr_get_strongcount_o(ptr) != 1) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
 		return (false);
 	}

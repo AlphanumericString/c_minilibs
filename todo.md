@@ -100,22 +100,11 @@ general todo for the project
 ### sptr
 - [~] SPTR-3 fbox fixes
   - [:] SPTR-3.4 re-use fbox logic in strong/weak/owned/uniq delete paths instead of duplicating it (fbox helpers are currently test-only).
-- [x] SPTR-10 docs / API semantics
-  - [x] `sptr_copy`: document per-branch behavior (strong/weak increment + return the same pointer; owned borrows by value; uniq moves and zeroes the source) and the per-branch error return; do not change behavior.
-  - [x] `sptr_make_*` vs `sptr_into_*`: document make = create from a source, into = mutate/consume the source. Current make_* conversions from owned/uniq/strong also zero the source; document the ownership-transfer exceptions or align the code.
-  - [x] `is_uniq`/`is_shared`: document that `is_shared` means alive (`rc >= 1`), not `> 1`; resolve/document `sptr_is_sharedu == false` vs `sptr_get_rc(uniq) == 1`; note `sptr_is_uniqo` ignores `owner`.
-  - [x] `sptr_make_shared` doc: returns a zeroed struct on failure, not NULL.
-  - [x] `sptr_make_shared_from_owned` doc: ownership is transferred, `rc` stays 1 (it is not decremented).
-  - [x] `sptr_make_owned_from_strong` doc: remove the internal note about freeing/clearing; users should not need internals.
-  - [x] `sptr_make_uniq` doc: returns `t_cm_uniq_ptr`, not `t_cm_owned_ptr`.
-  - [x] `sptr_into_*` doc: update to reflect the consume/mutate contract and source-discard requirement.
-  - [x] document `C_MINI__SPTR_DEFAULT_VAL` as the supported initializer for `auto_*`/empty sptr variables.
-  - [x] use `C_MINI__SPTR_DEFAULT_VAL` internally instead of raw `{0}` where appropriate (doc + usage are separate tickets).
-- [ ] SPTR-11 opt-in threading gate
-  - [ ] replace unconditional `C_MINI__SPTR_ATOMIC` with `C_MINI__SPTR_THREADED`, mirroring `C_MINI__RB_THREADED`.
-  - [ ] wire `MT_DEFS_sptr := -DC_MINI__SPTR_THREADED` in the Makefile; add sptr to the MT build/tests.
-  - [ ] non-threaded build keeps `size_t` counts and no pthread dependency; the non-atomic `#else` branch becomes reachable.
-  - [ ] package `_Generic` in `#ifdef` blocks and check compile ok for older C versions.
+- [x] SPTR-11 opt-in threading gate
+  - [x] replace unconditional `C_MINI__SPTR_ATOMIC` with `C_MINI__SPTR_THREADED`, mirroring `C_MINI__RB_THREADED`.
+  - [x] wire `MT_DEFS_sptr := -DC_MINI__SPTR_THREADED` in the Makefile; add sptr to the MT build/tests.
+  - [x] non-threaded build keeps `size_t` counts and no pthread dependency; the non-atomic `#else` branch becomes reachable.
+  - [x] package `_Generic` in `#ifdef` blocks and check compile ok for older C versions.
 - [ ] SPTR-12 dump fixes
   - [ ] `sptr_dump.c`: store the `snprintf` return in `long`/`int` and check `< 0` before casting to `size_t`.
   - [ ] check `dprintf` return and propagate failure; keep NULL pointer dump supported and returning true.

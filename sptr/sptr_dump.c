@@ -21,12 +21,12 @@ char *sptr_to_strings(const t_cm_strong_ptr *sptr) {
 
 	if (!sptr || !sptr->meta) return (strdup("SPTR STRONG (nil)"));
 
-	len = snprintf(ret, 0, fmt, sptr_get(sptr), sptr_get_rc(sptr),
-	               sptr_get_wc(sptr), sptr_get_dtor(sptr));
+	len = snprintf(ret, 0, fmt, sptr_getsc(sptr), sptr_get_strongcount_s(sptr),
+	               sptr_get_weakcount_s(sptr), (void *)sptr_get_dtors(sptr));
 	ret = malloc(len + 1);
 	if (!ret) return (NULL);
-	snprintf(ret, len + 1, fmt, sptr_get(sptr), sptr_get_rc(sptr),
-	         sptr_get_wc(sptr), sptr_get_dtor(sptr));
+	snprintf(ret, len + 1, fmt, sptr_getsc(sptr), sptr_get_strongcount_s(sptr),
+	         sptr_get_weakcount_s(sptr), (void *)sptr_get_dtors(sptr));
 	return (ret);
 }
 /**
@@ -43,12 +43,12 @@ char *sptr_to_stringw(const t_cm_weak_ptr *sptr) {
 	const char *fmt = "SPTR WEAK { data %p, count %zu (weak:%zu), dtor %p}";
 
 	if (!sptr || !sptr->meta) return (strdup("SPTR WEAK (nil)"));
-	len = snprintf(ret, 0, fmt, sptr_get(sptr), sptr_get_rc(sptr),
-	               sptr_get_wc(sptr), (void *)sptr_get_dtor(sptr));
+	len = snprintf(ret, 0, fmt, sptr_getwc(sptr), sptr_get_strongcount_w(sptr),
+	               sptr_get_weakcount_w(sptr), (void *)sptr_get_dtorw(sptr));
 	ret = malloc(len + 1);
 	if (!ret) return (NULL);
-	snprintf(ret, len + 1, fmt, sptr_get(sptr), sptr_get_rc(sptr),
-	         sptr_get_wc(sptr), (void *)sptr_get_dtor(sptr));
+	snprintf(ret, len + 1, fmt, sptr_getwc(sptr), sptr_get_strongcount_w(sptr),
+	         sptr_get_weakcount_w(sptr), (void *)sptr_get_dtorw(sptr));
 	return (ret);
 }
 /**
@@ -66,13 +66,15 @@ char *sptr_to_stringo(const t_cm_owned_ptr *sptr) {
 
 	if (!sptr || !sptr->meta) return (strdup("SPTR OWND (nil)"));
 	len = snprintf(ret, 0, fmt, sptr->owner ? "owned" : "borrowed",
-	               sptr_get(sptr), sptr_get_rc(sptr), sptr_get_wc(sptr),
-	               (void *)sptr_get_dtor(sptr));
+	               sptr_getoc(sptr), sptr_get_strongcount_o(sptr),
+	               sptr_get_weakcount_o(sptr), (void *)sptr_get_dtoro(sptr));
+
 	ret = malloc(len + 1);
 	if (!ret) return (NULL);
 	snprintf(ret, len + 1, fmt, sptr->owner ? "owned" : "borrowed",
-	         sptr_get(sptr), sptr_get_rc(sptr), sptr_get_wc(sptr),
-	         (void *)sptr_get_dtor(sptr));
+	         sptr_getoc(sptr), sptr_get_strongcount_o(sptr),
+	         sptr_get_weakcount_o(sptr), (void *)sptr_get_dtoro(sptr));
+
 	return (ret);
 }
 /**
@@ -89,10 +91,10 @@ char *sptr_to_stringu(const t_cm_uniq_ptr *sptr) {
 	const char *fmt = "SPTR UNIQ { data %p, dtor %p}";
 
 	if (!sptr) return (strdup("SPTR UNIQ (nil)"));
-	len = snprintf(ret, 0, fmt, sptr_get(sptr), (void *)sptr_get_dtor(sptr));
+	len = snprintf(ret, 0, fmt, sptr_getuc(sptr), (void *)sptr_get_dtoru(sptr));
 	ret = malloc(len + 1);
 	if (!ret) return (NULL);
-	snprintf(ret, len + 1, fmt, sptr_get(sptr), (void *)sptr_get_dtor(sptr));
+	snprintf(ret, len + 1, fmt, sptr_getuc(sptr), (void *)sptr_get_dtoru(sptr));
 	return (ret);
 }
 

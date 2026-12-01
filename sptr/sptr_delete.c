@@ -16,7 +16,7 @@
  * \ingroup sptr
 **/
 bool sptr_deletes(t_cm_strong_ptr *ptr) {
-	if (!ptr || !ptr->meta || !sptr_get_rc(ptr)) {
+	if (!ptr || !ptr->meta || !sptr_get_strongcount_s(ptr)) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
 		return (false);
 	}
@@ -41,7 +41,7 @@ bool sptr_deletes(t_cm_strong_ptr *ptr) {
  * \ingroup sptr
 **/
 bool sptr_deletew(t_cm_weak_ptr *ptr) {
-	if (!ptr || !ptr->meta || !sptr_get_wc(ptr)) {
+	if (!ptr || !ptr->meta || !sptr_get_weakcount_w(ptr)) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
 		return (false);
 	}
@@ -66,7 +66,7 @@ bool sptr_deleteo(t_cm_owned_ptr *ptr) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
 		return (false);
 	}
-	if (ptr->owner == true && sptr_get_rc(ptr) != 1) {
+	if (ptr->owner == true && sptr_get_strongcount_o(ptr) != 1) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_ILLDATA)
 		return (false);
 	}

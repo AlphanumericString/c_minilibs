@@ -65,12 +65,12 @@ t_cm_owned_ptr sptr_make_owned_from_weak(t_cm_weak_ptr *w, t_cm_dtor _) {
 t_cm_owned_ptr sptr_make_owned_from_strong(t_cm_strong_ptr *sp, t_cm_dtor d) {
 	t_cm_owned_ptr ret = (t_cm_owned_ptr)C_MINI__SPTR_DEFAULT_VAL;
 
-	if (!sp || sptr_get_rc(sp) != 1 || !sp->data ||
+	if (!sp || sptr_get_strongcount_s(sp) != 1 || !sp->data ||
 	    sp->data != sp->meta->data) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
 		return (ret);
 	}
-	if (d && sptr_get_dtor(sp) && sptr_get_dtor(sp) != d) {
+	if (d && sptr_get_dtors(sp) && sptr_get_dtors(sp) != d) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_ILL)
 		return (ret);
 	}
@@ -97,16 +97,17 @@ t_cm_owned_ptr sptr_make_owned_from_strong(t_cm_strong_ptr *sp, t_cm_dtor d) {
 t_cm_owned_ptr sptr_make_owned_from_owned(t_cm_owned_ptr *owned, t_cm_dtor d) {
 	t_cm_owned_ptr ret = (t_cm_owned_ptr)C_MINI__SPTR_DEFAULT_VAL;
 
-	if (!owned || !owned->meta || !owned->data || !sptr_get_rc(owned)) {
+	if (!owned || !owned->meta || !owned->data ||
+	    !sptr_get_strongcount_o(owned)) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
 		return (ret);
 	}
-	if (d && sptr_get_dtor(owned) && sptr_get_dtor(owned) != d) {
+	if (d && sptr_get_dtoro(owned) && sptr_get_dtoro(owned) != d) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_ILL)
 		return (ret);
 	}
 	// mutating the shared dtor requires an owner holding the only strong ref
-	if (d && (!owned->owner || sptr_get_rc(owned) != 1)) {
+	if (d && (!owned->owner || sptr_get_strongcount_o(owned) != 1)) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_ILLDTOR)
 		return (ret);
 	}
@@ -200,18 +201,18 @@ t_cm_uniq_ptr sptr_make_uniq_from_weak(const t_cm_weak_ptr *ptr, t_cm_dtor _) {
 t_cm_uniq_ptr sptr_make_uniq_from_strong(t_cm_strong_ptr *ptr, t_cm_dtor d) {
 	t_cm_uniq_ptr ret;
 
-	if (!ptr || sptr_get_rc(ptr) != 1 || !ptr->data) {
+	if (!ptr || sptr_get_strongcount_s(ptr) != 1 || !ptr->data) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
 		return ((t_cm_uniq_ptr)C_MINI__SPTR_DEFAULT_VAL);
 	}
-	if (d && sptr_get_dtor(ptr) && sptr_get_dtor(ptr) != d) {
+	if (d && sptr_get_dtors(ptr) && sptr_get_dtors(ptr) != d) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_ILL)
 		return ((t_cm_uniq_ptr)C_MINI__SPTR_DEFAULT_VAL);
 	}
-	ret = (t_cm_uniq_ptr){.data = sptr_get(ptr), .dtor = sptr_get_dtor(ptr)};
+	ret = (t_cm_uniq_ptr){.data = sptr_gets(ptr), .dtor = sptr_get_dtors(ptr)};
 	sptri_rc_dec(ptr->meta);
 	if (!sptri_wc_get(ptr->meta)) free(ptr->meta);
-	if (d) sptr_set_dtor(&ret, d);
+	if (d) sptr_set_dtoru(&ret, d);
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__SPTR_LOG_SUCCESS)
 	*ptr = (t_cm_strong_ptr)C_MINI__SPTR_DEFAULT_VAL;
 	return (ret);
@@ -229,15 +230,16 @@ t_cm_uniq_ptr sptr_make_uniq_from_strong(t_cm_strong_ptr *ptr, t_cm_dtor d) {
 t_cm_uniq_ptr sptr_make_uniq_from_owned(t_cm_owned_ptr *ptr, t_cm_dtor d) {
 	t_cm_uniq_ptr ret;
 
-	if (!ptr || !ptr->owner || sptr_get_rc(ptr) != 1 || !sptr_get(ptr)) {
+	if (!ptr || !ptr->owner || sptr_get_strongcount_o(ptr) != 1 ||
+	    !sptr_geto(ptr)) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
 		return ((t_cm_uniq_ptr)C_MINI__SPTR_DEFAULT_VAL);
 	}
-	if (d && sptr_get_dtor(ptr) && sptr_get_dtor(ptr) != d) {
+	if (d && sptr_get_dtoro(ptr) && sptr_get_dtoro(ptr) != d) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_ILL)
 		return ((t_cm_uniq_ptr)C_MINI__SPTR_DEFAULT_VAL);
 	}
-	ret = (t_cm_uniq_ptr){.data = sptr_get(ptr), .dtor = sptr_get_dtor(ptr)};
+	ret = (t_cm_uniq_ptr){.data = sptr_geto(ptr), .dtor = sptr_get_dtoro(ptr)};
 	sptri_rc_dec(ptr->meta);
 	ptr->owner = false;
 	if (!sptri_wc_get(ptr->meta)) free(ptr->meta);
@@ -262,7 +264,7 @@ t_cm_uniq_ptr sptr_make_uniq_from_uniq(t_cm_uniq_ptr *ptr, t_cm_dtor d) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
 		return ((t_cm_uniq_ptr)C_MINI__SPTR_DEFAULT_VAL);
 	}
-	if (d && sptr_get_dtor(ptr) && sptr_get_dtor(ptr) != d) {
+	if (d && sptr_get_dtoru(ptr) && sptr_get_dtoru(ptr) != d) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_ILL)
 		return ((t_cm_uniq_ptr)C_MINI__SPTR_DEFAULT_VAL);
 	}
