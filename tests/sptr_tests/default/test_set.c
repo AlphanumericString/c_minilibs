@@ -13,19 +13,27 @@ static void test_sptr_set_dtors_errors(void) {
 
 	t_cm_fbox b0_no_rc =
 	    (t_cm_fbox){.data = data, .dtor = NULL, .rc = 0, .wc = 0};
+	t_cm_fbox b1_rc_many =
+	    (t_cm_fbox){.data = data, .dtor = NULL, .rc = 2, .wc = 0};
 
 	t_cm_strong_ptr s0_no_rc     = (t_cm_strong_ptr){b0_no_rc.data, &b0_no_rc};
 	t_cm_strong_ptr s1_meta_null = (t_cm_strong_ptr){data, NULL};
+	t_cm_strong_ptr s2_rc_many =
+	    (t_cm_strong_ptr){b1_rc_many.data, &b1_rc_many};
 
 	bool res[] = {
 	    sptr_set_dtors(NULL, dtor),
 	    sptr_set_dtors(&s0_no_rc, dtor),
 	    sptr_set_dtors(&s1_meta_null, dtor),
+	    sptr_set_dtors(&s2_rc_many, dtor),
 	};
 
 	assert(!res[0]);
 	assert(!res[1]);
 	assert(!res[2]);
+	assert(!res[3]);
+	// dtor is only mutated with a unique strong owner
+	assert(!b1_rc_many.dtor);
 }
 
 static void test_sptr_set_dtors_ok(void) {
@@ -33,7 +41,7 @@ static void test_sptr_set_dtors_ok(void) {
 	t_cm_dtor dtor = local_dtor;
 
 	t_cm_fbox b0 = (t_cm_fbox){.data = data, .dtor = NULL, .rc = 1, .wc = 0};
-	t_cm_fbox b1 = (t_cm_fbox){.data = data, .dtor = dtor, .rc = 2, .wc = 0};
+	t_cm_fbox b1 = (t_cm_fbox){.data = data, .dtor = dtor, .rc = 1, .wc = 0};
 
 	t_cm_strong_ptr s0 = (t_cm_strong_ptr){b0.data, &b0};
 	t_cm_strong_ptr s1 = (t_cm_strong_ptr){b1.data, &b1};

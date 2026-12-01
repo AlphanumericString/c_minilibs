@@ -53,6 +53,8 @@ static void test_sptr_make_shared_from_weak_errors(void) {
 	    (t_cm_fbox){.data = data, .dtor = dtor, .rc = 0, .wc = 0};
 	t_cm_fbox data_none_box =
 	    (t_cm_fbox){.data = NULL, .dtor = dtor, .rc = 1, .wc = 1};
+	t_cm_fbox rc_many_box =
+	    (t_cm_fbox){.data = data, .dtor = dtor, .rc = 2, .wc = 1};
 
 	// dt = dtor a=arg, s=source, neq=not equal, none=null;
 	t_cm_weak_ptr w1_dt_as_neq = (t_cm_weak_ptr){&good_box};
@@ -60,6 +62,7 @@ static void test_sptr_make_shared_from_weak_errors(void) {
 	t_cm_weak_ptr w4_no_c      = (t_cm_weak_ptr){&no_c_box};
 	t_cm_weak_ptr w5_no_rc     = (t_cm_weak_ptr){&no_rc_box};
 	t_cm_weak_ptr w6_no_data   = (t_cm_weak_ptr){&data_none_box};
+	t_cm_weak_ptr w7_rc_many   = (t_cm_weak_ptr){&rc_many_box};
 
 	t_cm_strong_ptr res[] = {
 	    sptr_make_shared_from_weak(&w1_dt_as_neq, not_dtor),
@@ -67,6 +70,7 @@ static void test_sptr_make_shared_from_weak_errors(void) {
 	    sptr_make_shared_from_weak(&w4_no_c, NULL),
 	    sptr_make_shared_from_weak(&w5_no_rc, NULL),
 	    sptr_make_shared_from_weak(&w6_no_data, NULL),
+	    sptr_make_shared_from_weak(&w7_rc_many, dtor),
 	    sptr_make_shared_from_weak(NULL, dtor),
 	    sptr_make_shared_from_weak(NULL, NULL),
 	};
@@ -79,6 +83,9 @@ static void test_sptr_make_shared_from_weak_errors(void) {
 	assert(!res[4].data && !res[4].meta);
 	assert(!res[5].data && !res[5].meta);
 	assert(!res[6].data && !res[6].meta);
+	assert(!res[7].data && !res[7].meta);
+	// the gated dtor mutation left the box untouched
+	assert(rc_many_box.dtor == dtor && rc_many_box.rc == 2);
 }
 static void test_sptr_make_shared_from_weak_ok(void) {
 	void     *data = (void *)0xDEAD;
@@ -156,6 +163,10 @@ static void test_sptr_make_shared_from_strong_errors(void) {
 	t_cm_strong_ptr s6_data_is_meta   = (t_cm_strong_ptr){&b3, &b3};
 	t_cm_strong_ptr s7_no_c           = (t_cm_strong_ptr){&b2.data, &b2};
 	t_cm_strong_ptr s8_no_rc          = (t_cm_strong_ptr){&b1.data, &b1};
+	t_cm_fbox       b4_rc_many =
+	    (t_cm_fbox){.data = data, .dtor = dtor, .rc = 2, .wc = 0};
+	t_cm_strong_ptr s9_rc_many =
+	    (t_cm_strong_ptr){b4_rc_many.data, &b4_rc_many};
 
 	t_cm_strong_ptr res[] = {
 	    sptr_make_shared_from_strong(&s1_dt_as_neq, not_dtor),
@@ -166,6 +177,7 @@ static void test_sptr_make_shared_from_strong_errors(void) {
 	    sptr_make_shared_from_strong(&s6_data_is_meta, not_dtor),
 	    sptr_make_shared_from_strong(&s7_no_c, not_dtor),
 	    sptr_make_shared_from_strong(&s8_no_rc, not_dtor),
+	    sptr_make_shared_from_strong(&s9_rc_many, dtor),
 	    sptr_make_shared_from_strong(NULL, dtor),
 	    sptr_make_shared_from_strong(NULL, NULL)};
 
@@ -180,6 +192,9 @@ static void test_sptr_make_shared_from_strong_errors(void) {
 	assert(!res[7].data && !res[7].meta);
 	assert(!res[8].data && !res[8].meta);
 	assert(!res[9].data && !res[9].meta);
+	assert(!res[10].data && !res[10].meta);
+	// gated dtor mutation leaves the shared box untouched
+	assert(b4_rc_many.dtor == dtor && b4_rc_many.rc == 2);
 }
 static void test_sptr_make_shared_from_strong_ok(void) {
 	void     *data = (void *)0xDEAD;

@@ -39,7 +39,8 @@ t_cm_strong_ptr sptr_make_shared_from_raw(void *raw_ptr, t_cm_dtor d) {
  * \param d destructor to update or NULL to keep existing
  * \return the strong pointer on success, NULL on failure
  * \note increments strong count; fails if d is provided and conflicts with an
- * existing non-NULL destructor
+ * existing non-NULL destructor, or if d is provided while the strong count is
+ * not 1 (mutating a shared dtor requires a unique strong owner)
  * \ingroup sptr
 **/
 t_cm_strong_ptr sptr_make_shared_from_weak(t_cm_weak_ptr *weak_ptr,
@@ -58,13 +59,18 @@ t_cm_strong_ptr sptr_make_shared_from_weak(t_cm_weak_ptr *weak_ptr,
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_ILL)
 		return ((t_cm_strong_ptr){0});
 	}
+	// mutating the shared dtor is only safe while a single strong owner exists
+	if (d && sptr_get_rc(weak_ptr) != 1) {
+		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_ILLDTOR)
+		return ((t_cm_strong_ptr){0});
+	}
 	if (!sptri_rc_try_inc(weak_ptr->meta)) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_ILLDATA)
 		return ((t_cm_strong_ptr){0});
 	}
 	ret =
 	    (t_cm_strong_ptr){.meta = weak_ptr->meta, .data = weak_ptr->meta->data};
-	if (d) sptr_set_dtor(&ret, d);
+	if (d) ret.meta->dtor = d;
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__SPTR_LOG_SUCCESS)
 	return (ret);
 }
@@ -74,7 +80,8 @@ t_cm_strong_ptr sptr_make_shared_from_weak(t_cm_weak_ptr *weak_ptr,
  * \param d destructor to update or NULL to keep existing
  * \return the strong pointer on success, NULL on failure
  * \note increments strong count on the underlying box; fails if d is provided
- * and conflicts with an existing destructor
+ * and conflicts with an existing destructor, or if d is provided while the
+ * strong count is not 1 (mutating a shared dtor requires a unique strong owner)
  * \ingroup sptr
 **/
 t_cm_strong_ptr sptr_make_shared_from_strong(t_cm_strong_ptr *strong_ptr,
@@ -94,8 +101,13 @@ t_cm_strong_ptr sptr_make_shared_from_strong(t_cm_strong_ptr *strong_ptr,
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_ILL)
 		return ((t_cm_strong_ptr){0});
 	}
+	// mutating the shared dtor is only safe while a single strong owner exists
+	if (d && sptr_get_rc(strong_ptr) != 1) {
+		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_ILLDTOR)
+		return ((t_cm_strong_ptr){0});
+	}
 	sptri_rc_inc(ret.meta);
-	if (d) sptr_set_dtor(&ret, d);
+	if (d) ret.meta->dtor = d;
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__SPTR_LOG_SUCCESS)
 	return (ret);
 }

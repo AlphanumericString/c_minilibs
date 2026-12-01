@@ -89,6 +89,8 @@ t_cm_owned_ptr sptr_make_owned_from_strong(t_cm_strong_ptr *sp, t_cm_dtor d) {
  * or zero-filled structure on failure
  * \note increments weak count; the returned owned pointer has owner set to
  * false
+ * \note a destructor can only be set when the source is an owner and its strong
+ * count is 1; borrowing with a NULL dtor always leaves the dtor untouched
  * \ingroup sptr
 **/
 t_cm_owned_ptr sptr_make_owned_from_owned(t_cm_owned_ptr *owned, t_cm_dtor d) {
@@ -100,6 +102,11 @@ t_cm_owned_ptr sptr_make_owned_from_owned(t_cm_owned_ptr *owned, t_cm_dtor d) {
 	}
 	if (d && sptr_get_dtor(owned) && sptr_get_dtor(owned) != d) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_ILL)
+		return (ret);
+	}
+	// mutating the shared dtor requires an owner holding the only strong ref
+	if (d && (!owned->owner || sptr_get_rc(owned) != 1)) {
+		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_ILLDTOR)
 		return (ret);
 	}
 	sptri_wc_inc(owned->meta);

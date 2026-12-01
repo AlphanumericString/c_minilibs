@@ -305,11 +305,12 @@ t_cm_dtor sptr_get_dtoru(const t_cm_uniq_ptr *ptr) {
  * \param ptr strong pointer to set the dtor on
  * \param dtor the new dtor value to set
  * \return true on success, false otherwise
- * \note fails if ptr is NULL or strong count is 0
+ * \note fails if ptr is NULL or strong count is not exactly 1: the destructor
+ * may only be mutated by a unique strong owner
  * \ingroup sptr
 **/
 bool sptr_set_dtors(t_cm_strong_ptr *ptr, t_cm_dtor dtor) {
-	if (!ptr || !ptr->meta || !sptr_get_rc(ptr)) {
+	if (!ptr || !ptr->meta || sptr_get_rc(ptr) != 1) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
 		return (false);
 	}

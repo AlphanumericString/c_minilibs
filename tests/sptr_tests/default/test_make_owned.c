@@ -194,6 +194,10 @@ static void test_sptr_make_owned_from_owned_errors(void) {
 	t_cm_fbox b0_ok = (t_cm_fbox){.data = data, .dtor = dtor, .rc = 1, .wc = 0};
 	t_cm_fbox b1_data_null =
 	    (t_cm_fbox){.data = NULL, .dtor = dtor, .rc = 1, .wc = 0};
+	t_cm_fbox b2_borrow =
+	    (t_cm_fbox){.data = data, .dtor = dtor, .rc = 1, .wc = 1};
+	t_cm_fbox b3_rc_many =
+	    (t_cm_fbox){.data = data, .dtor = dtor, .rc = 2, .wc = 1};
 
 	t_cm_owned_ptr o0_meta_null =
 	    (t_cm_owned_ptr){.data = data, .meta = NULL, .owner = true};
@@ -201,6 +205,10 @@ static void test_sptr_make_owned_from_owned_errors(void) {
 	    (t_cm_owned_ptr){.data = data, .meta = &b0_ok, .owner = true};
 	t_cm_owned_ptr o2_data_null =
 	    (t_cm_owned_ptr){.data = NULL, .meta = &b1_data_null, .owner = true};
+	t_cm_owned_ptr o3_borrow_dt =
+	    (t_cm_owned_ptr){.data = data, .meta = &b2_borrow, .owner = false};
+	t_cm_owned_ptr o4_rc_many_dt =
+	    (t_cm_owned_ptr){.data = data, .meta = &b3_rc_many, .owner = true};
 
 	t_cm_owned_ptr res[] = {
 	    sptr_make_owned_from_owned(NULL, NULL),
@@ -208,6 +216,8 @@ static void test_sptr_make_owned_from_owned_errors(void) {
 	    sptr_make_owned_from_owned(&o0_meta_null, NULL),
 	    sptr_make_owned_from_owned(&o1_dt_mismatch, not_dtor),
 	    sptr_make_owned_from_owned(&o2_data_null, NULL),
+	    sptr_make_owned_from_owned(&o3_borrow_dt, dtor),
+	    sptr_make_owned_from_owned(&o4_rc_many_dt, dtor),
 	};
 
 	assert(!res[0].data && !res[0].meta && !res[0].owner);
@@ -215,6 +225,11 @@ static void test_sptr_make_owned_from_owned_errors(void) {
 	assert(!res[2].data && !res[2].meta && !res[2].owner);
 	assert(!res[3].data && !res[3].meta && !res[3].owner);
 	assert(!res[4].data && !res[4].meta && !res[4].owner);
+	assert(!res[5].data && !res[5].meta && !res[5].owner);
+	assert(!res[6].data && !res[6].meta && !res[6].owner);
+	// gated dtor mutations leave the boxes untouched
+	assert(b2_borrow.dtor == dtor && b2_borrow.wc == 1);
+	assert(b3_rc_many.dtor == dtor && b3_rc_many.rc == 2);
 }
 
 static void test_sptr_make_owned_from_owned_ok(void) {
