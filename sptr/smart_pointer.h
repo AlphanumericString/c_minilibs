@@ -250,6 +250,8 @@ bool sptr_deleteu(t_cm_uniq_ptr *u);
  * \param pointer smart pointer to decrement or delete (weak, strong, owned,
  * uniq)
  * \return true if successfully decremented or deleted, false otherwise
+ * \warning concurrent get/delete operations on the same handle are unsafe;
+ * separate handles sharing the same box may be used concurrently
  * \note for specifics, check the doc for sptr_delete<type's letter>
  * \ingroup sptr
 **/
@@ -497,12 +499,22 @@ bool sptri_is_sole_box_ownu(const t_cm_uniq_ptr *u);
 **/
 void sptri_rc_inc(t_cm_fbox *b);
 /**
+ * \brief tries to increase the strong count (rc) of a meta info box
+ * \param b the box to increase the strong count (rc) of
+ * \return true if the count was incremented, false if it was already 0
+ * \note uses an atomic compare-and-swap loop so that a weak-to-strong
+ * promotion cannot race with the last strong release
+ * \ingroup sptr
+**/
+bool sptri_rc_try_inc(t_cm_fbox *b);
+/**
  * \brief decrease the strong count (rc) of a meta info box
  * \param b the box to decrease the strong count (rc) of
+ * \return true if the strong count reached 0, false otherwise
  * \note variation exists for : base size_t, atomic size_t
  * \ingroup sptr
 **/
-void sptri_rc_dec(t_cm_fbox *b);
+bool sptri_rc_dec(t_cm_fbox *b);
 
 /**
  * \brief increase the weak count (wc) of a meta info box
@@ -514,10 +526,11 @@ void sptri_wc_inc(t_cm_fbox *b);
 /**
  * \brief decrease the weak count (wc) of a meta info box
  * \param b the box to decrease the weak count (wc) of
+ * \return true if the weak count reached 0, false otherwise
  * \note variation exists for : base size_t, atomic size_t
  * \ingroup sptr
 **/
-void sptri_wc_dec(t_cm_fbox *b);
+bool sptri_wc_dec(t_cm_fbox *b);
 
 /**
  * \brief get the strong count (rc) of a meta info box

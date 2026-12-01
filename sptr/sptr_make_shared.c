@@ -46,7 +46,7 @@ t_cm_strong_ptr sptr_make_shared_from_weak(t_cm_weak_ptr *weak_ptr,
                                            t_cm_dtor      d) {
 	t_cm_strong_ptr ret;
 
-	if (!weak_ptr || !weak_ptr->meta || !sptr_get_rc(weak_ptr)) {
+	if (!weak_ptr || !weak_ptr->meta) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
 		return ((t_cm_strong_ptr){0});
 	}
@@ -54,9 +54,12 @@ t_cm_strong_ptr sptr_make_shared_from_weak(t_cm_weak_ptr *weak_ptr,
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_ILL)
 		return ((t_cm_strong_ptr){0});
 	}
+	if (!sptri_rc_try_inc(weak_ptr->meta)) {
+		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_ILLDATA)
+		return ((t_cm_strong_ptr){0});
+	}
 	ret =
 	    (t_cm_strong_ptr){.meta = weak_ptr->meta, .data = weak_ptr->meta->data};
-	sptri_rc_inc(ret.meta);
 	if (d) sptr_set_dtor(&ret, d);
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__SPTR_LOG_SUCCESS)
 	return (ret);

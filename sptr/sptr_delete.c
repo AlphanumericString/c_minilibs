@@ -11,6 +11,8 @@
  * \note decrements strong count; if strong count reaches 0, calls destructor on
  * data and sets data to NULL; frees strong pointer box if both strong count and
  * weak count reach 0
+ * \warning concurrent get/delete operations on the same handle are unsafe;
+ * separate handles sharing the same box may be used concurrently
  * \ingroup sptr
 **/
 bool sptr_deletes(t_cm_strong_ptr *ptr) {
@@ -18,8 +20,7 @@ bool sptr_deletes(t_cm_strong_ptr *ptr) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
 		return (false);
 	}
-	sptri_rc_dec(ptr->meta);
-	if (!sptr_get_rc(ptr)) {
+	if (sptri_rc_dec(ptr->meta)) {
 		if (ptr->meta->dtor) ptr->meta->dtor(ptr->data);
 		ptr->meta->dtor = NULL;
 		ptr->meta->data = NULL;
@@ -35,6 +36,8 @@ bool sptr_deletes(t_cm_strong_ptr *ptr) {
  * \return true on success, false on failure
  * \note decrements weak count; frees memory if both weak count and strong count
  * reach 0
+ * \warning concurrent get/delete operations on the same handle are unsafe;
+ * separate handles sharing the same box may be used concurrently
  * \ingroup sptr
 **/
 bool sptr_deletew(t_cm_weak_ptr *ptr) {
@@ -42,8 +45,7 @@ bool sptr_deletew(t_cm_weak_ptr *ptr) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
 		return (false);
 	}
-	sptri_wc_dec(ptr->meta);
-	if (!sptri_wc_get(ptr->meta) && !sptri_rc_get(ptr->meta)) free(ptr->meta);
+	if (sptri_wc_dec(ptr->meta) && !sptri_rc_get(ptr->meta)) free(ptr->meta);
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__SPTR_LOG_SUCCESS)
 	*ptr = (t_cm_weak_ptr){0};
 	return (true);
@@ -55,6 +57,8 @@ bool sptr_deletew(t_cm_weak_ptr *ptr) {
  * \note if smart pointer is the owner, calls destructor on data and decrements
  * strong count; otherwise decrements weak count; frees memory if both strong
  * count and weak count reach 0
+ * \warning concurrent get/delete operations on the same handle are unsafe;
+ * separate handles sharing the same box may be used concurrently
  * \ingroup sptr
 **/
 bool sptr_deleteo(t_cm_owned_ptr *ptr) {
@@ -67,14 +71,15 @@ bool sptr_deleteo(t_cm_owned_ptr *ptr) {
 		return (false);
 	}
 	if (ptr->owner) {
-		if (ptr->meta->dtor) ptr->meta->dtor(ptr->data);
-		ptr->meta->dtor = NULL;
-		ptr->meta->data = NULL;
-		sptri_rc_dec(ptr->meta);
-	} else {
-		sptri_wc_dec(ptr->meta);
+		if (sptri_rc_dec(ptr->meta)) {
+			if (ptr->meta->dtor) ptr->meta->dtor(ptr->data);
+			ptr->meta->dtor = NULL;
+			ptr->meta->data = NULL;
+			if (!sptri_wc_get(ptr->meta)) free(ptr->meta);
+		}
+	} else if (sptri_wc_dec(ptr->meta) && !sptri_rc_get(ptr->meta)) {
+		free(ptr->meta);
 	}
-	if (!sptri_wc_get(ptr->meta) && !sptri_rc_get(ptr->meta)) free(ptr->meta);
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__SPTR_LOG_SUCCESS)
 	*ptr = (t_cm_owned_ptr){0};
 	return (true);
@@ -84,6 +89,7 @@ bool sptr_deleteo(t_cm_owned_ptr *ptr) {
  * \param ptr the uniq pointer to delete
  * \return true on success, false on error
  * \note all fields are zeroed out for safety
+ * \warning concurrent get/delete operations on the same handle are unsafe
  * \ingroup sptr
 **/
 bool sptr_deleteu(t_cm_uniq_ptr *ptr) {

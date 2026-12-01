@@ -9,20 +9,27 @@
  * \param sptr weak pointer to strengthen
  * \return strong pointer on success, or a zeroed strong pointer on failure
  * \note converts pointer in-place (increments strong count, decrements
- * weak count); fails if sptr is NULL or weak count is 0
+ * weak count); fails if sptr is NULL, weak count is 0, or the strong count is
+ * already 0
  * \warning the given weak pointer should be treated as replaced by the returned
  * strong pointer
  * \ingroup sptr
 **/
 t_cm_strong_ptr sptr_into_strong(t_cm_weak_ptr *sptr) {
-	if (!sptr || sptr_get_wc(sptr) == 0 || sptr_get_rc(sptr) == 0) {
+	t_cm_strong_ptr ret;
+
+	if (!sptr || !sptr->meta || sptr_get_wc(sptr) == 0) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_ILLDATA)
 		return ((t_cm_strong_ptr){0});
 	}
-	sptri_rc_inc(sptr->meta);
+	if (!sptri_rc_try_inc(sptr->meta)) {
+		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_ILLDATA)
+		return ((t_cm_strong_ptr){0});
+	}
+	ret = (t_cm_strong_ptr){.meta = sptr->meta, .data = sptr->meta->data};
 	sptri_wc_dec(sptr->meta);
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__SPTR_LOG_SUCCESS)
-	return ((t_cm_strong_ptr){.meta = sptr->meta, .data = sptr->meta->data});
+	return (ret);
 }
 /**
  * \brief weakens a strong pointer to a weak pointer
@@ -36,18 +43,20 @@ t_cm_strong_ptr sptr_into_strong(t_cm_weak_ptr *sptr) {
  * \ingroup sptr
 **/
 t_cm_weak_ptr sptr_into_weak(t_cm_strong_ptr *sptr) {
-	if (!sptr || sptr_get_rc(sptr) == 0) {
+	t_cm_weak_ptr ret;
+
+	if (!sptr || !sptr->meta || sptr_get_rc(sptr) == 0) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
 		return ((t_cm_weak_ptr){0});
 	}
-	sptri_rc_dec(sptr->meta);
-	if (!sptri_rc_get(sptr->meta)) {
+	ret = (t_cm_weak_ptr){sptr->meta};
+	if (sptri_rc_dec(sptr->meta)) {
 		if (sptr->meta->dtor) sptr->meta->dtor(sptr->meta->data);
 		sptr->meta->data = NULL;
 	}
 	sptri_wc_inc(sptr->meta);
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__SPTR_LOG_SUCCESS)
-	return ((t_cm_weak_ptr){sptr->meta});
+	return (ret);
 }
 /**
  * \brief steals the ownership of an owned pointer

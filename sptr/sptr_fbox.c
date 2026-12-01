@@ -16,12 +16,13 @@ size_t sptr_fb_get_count(const t_cm_fbox *f) {
  * \brief increment the strong reference count (rc) of an fbox
  * \param f the fbox to increment
  * \return true on success, false if f is NULL or has a zero strong count
+ * \note uses an atomic compare-and-swap loop so that promoting an fbox cannot
+ * race with the last strong release
  * \ingroup sptr
 **/
 bool sptr_fb_increment(t_cm_fbox *f) {
 	if (!f) return (false);
-	if (!sptri_rc_get(f)) return (false);
-	return (sptri_rc_inc(f), true);
+	return (sptri_rc_try_inc(f));
 }
 /**
  * \brief decrement the strong reference count (rc) of an fbox and run its
@@ -35,8 +36,7 @@ bool sptr_fb_increment(t_cm_fbox *f) {
 bool sptr_fb_decrement(t_cm_fbox *f) {
 	if (!f) return (false);
 	if (!sptri_rc_get(f)) return (false);
-	sptri_rc_dec(f);
-	if (!sptri_rc_get(f)) {
+	if (sptri_rc_dec(f)) {
 		if (f->dtor) f->dtor(f->data);
 		f->data = NULL;
 		f->dtor = NULL;
