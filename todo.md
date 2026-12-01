@@ -11,7 +11,7 @@ general todo for the project
 
 ### Coverage
 - [:] multi-threaded tests (needs re-compilation for `#ifdef` branches)
-  - [ ] sptr
+  - [ ] sptr (tests tracked in CC-3)
   - [x] rb
 - [:] da -> oscillation around boundary with `auto_shrink`
 - [x] restrict MT tests to specific modules
@@ -24,6 +24,25 @@ general todo for the project
   - [x] norm
   - [x] restrict run to only needed
 - [ ] detect glibc < 2.34 and auto-add `-lrt` for `shm_open` (magic `rb` backend).
+
+### Logging / shared runtime
+- [ ] CC-1 `console_lock` / thread-safe logging ownership
+  - `console_lock` is defined in `sptr/smart_pointer.h` (zero-initialized, not `PTHREAD_MUTEX_INITIALIZER`) and in `tpm/tpm_worker.c`; linking sptr + tpm gives `multiple definition of console_lock`.
+  - [ ] move the single definition to `common_base` (or a dedicated `.c`) with `PTHREAD_MUTEX_INITIALIZER`; headers only declare `extern`.
+  - [ ] remove the `C_MINI__LOG_THREADSAFE` forcing from `sptr/smart_pointer.h`; make thread-safe logging opt-in like other modules.
+  - [ ] verify sptr and tpm link together.
+- [ ] CC-2 `common_base/log.h` include guard
+  - `C_MINI__CB_LOG` is tested at line 1 but never defined; add the define so repeated includes are cheap/no-op.
+
+### Testing
+- [ ] CC-3 better tests (global)
+  - [ ] sptr: empty uniq into shared/owned; fbox `get(NULL)`; fbox `new` + `increment`; fbox decrement ownership/free; `into_*` source reuse / `auto_*` cleanup; self move/yield and empty yield; borrowed owned `is_uniq`; uniq `is_shared` vs `get_rc`; from_strong data/meta mismatch with NULL dtor; `make_owned_from_owned` `rc == 0`; transfer ownership refcount balance; dtor mutation with `rc != 1`; `make_owned` weak generic; MT refcount tests.
+
+### README / docs
+- [ ] CC-4 README `sptr` section
+  - `uniq` is not backed by a metadata box.
+  - document the `owned` borrowed mode, `auto_*`, and the fbox helpers.
+  - document the thread-safety guarantees.
 
 ## Documentation
 
@@ -84,7 +103,57 @@ general todo for the project
 - [:] scatter/gather helpers for multi-buffer push/pop
 
 ### sptr
-- [ ] package `_Generic` in `#ifdef` blocks and check compile ok for older C versions.
+- [ ] SPTR-3 fbox fixes
+  - [ ] SPTR-3.1 `sptr_fb_get_cm_data(NULL)` must return false, not dereference NULL.
+  - [ ] SPTR-3.2 resolve `sptr_fb_init/new` (`rc = 0`) vs `sptr_fb_increment` (rejects `rc = 0`): either init `rc = 1` or allow `0 -> 1`; document the intended box lifecycle.
+  - [ ] SPTR-3.3 define `sptr_fb_decrement` ownership/free semantics: it runs the dtor but never frees the box; align with the delete paths or document caller-owned boxes.
+  - [:] SPTR-3.4 re-use fbox logic in strong/weak/owned/uniq delete paths instead of duplicating it (fbox helpers are currently test-only).
+- [ ] SPTR-4 alias/empty-source guards
+  - [ ] SPTR-4.1 `sptr_move_ownership(&x, &x)`: overriding `dest` is expected, but the source must still be copied; reject self-alias/no-op before deleting `dest`.
+  - [ ] SPTR-4.2 `sptr_uniq_yield(&dst, &src)` with empty or self `src`: do not delete `dst` then copy an empty struct; reject/no-op.
+- [ ] SPTR-5 NULL/empty policy
+  - [ ] reject empty (`data == NULL`) in shared/owned makers: `sptr_make_shared_from_uniq`, `sptr_make_owned_from_uniq`, and shared/owned conversions from strong/owned.
+  - [ ] align with the raw/uniq makers; decide whether empty is a valid state at all.
+- [ ] SPTR-6 from_strong validation
+  - [ ] `sptr_make_shared_from_strong` / `sptr_make_owned_from_strong`: require non-NULL `data` and `data == meta->data` (same as the from_weak/from_owned/uniq paths).
+  - [ ] fix the masking test case where invalid data also carries a dtor mismatch (tracked in CC-3).
+- [ ] SPTR-7 `sptr_make_owned` weak generic
+  - [ ] add a `t_cm_weak_ptr *` branch that rejects; mirror `sptr_make_uniq_from_weak`. Prefer a compile-time error; add a dedicated reject function only if really needed.
+- [ ] SPTR-8 dtor mutation policy
+  - rule: the dtor may only mutate when `rc == 1` and the handle is strong/uniq/owner.
+  - [ ] `sptr_set_dtors`: require `rc == 1` (currently only `rc != 0`).
+  - [ ] `sptr_make_shared_from_strong`: if `d` is provided, require `rc == 1` (currently allows `rc > 1`).
+  - [ ] `sptr_make_shared_from_weak`: the weak path can mutate the shared dtor; gate it.
+  - [ ] `sptr_make_owned_from_owned`: the borrowed path writes `meta->dtor` directly; disallow or require owner && `rc == 1`.
+- [ ] SPTR-9 `sptr_make_owned_from_owned` with `rc == 0`
+  - [ ] require `rc > 0` like `sptr_copyo`; currently only checks `meta` and can borrow a destroyed object.
+- [ ] SPTR-10 docs / API semantics
+  - [ ] `sptr_copy`: document per-branch behavior (strong/weak increment + return the same pointer; owned borrows by value; uniq moves and zeroes the source) and the per-branch error return; do not change behavior.
+  - [ ] `sptr_make_*` vs `sptr_into_*`: document make = create from a source, into = mutate/consume the source. Current make_* conversions from owned/uniq/strong also zero the source; document the ownership-transfer exceptions or align the code.
+  - [ ] `is_uniq`/`is_shared`: document that `is_shared` means alive (`rc >= 1`), not `> 1`; resolve/document `sptr_is_sharedu == false` vs `sptr_get_rc(uniq) == 1`; note `sptr_is_uniqo` ignores `owner`.
+  - [ ] `sptr_make_shared` doc: returns a zeroed struct on failure, not NULL.
+  - [ ] `sptr_make_shared_from_owned` doc: ownership is transferred, `rc` stays 1 (it is not decremented).
+  - [ ] `sptr_make_owned_from_strong` doc: remove the internal note about freeing/clearing; users should not need internals.
+  - [ ] `sptr_make_uniq` doc: returns `t_cm_uniq_ptr`, not `t_cm_owned_ptr`.
+  - [ ] `sptr_into_*` doc: update to reflect the consume/mutate contract and source-discard requirement.
+  - [ ] document `C_MINI__SPTR_DEFAULT_VAL` as the supported initializer for `auto_*`/empty sptr variables.
+  - [ ] use `C_MINI__SPTR_DEFAULT_VAL` internally instead of raw `{0}` where appropriate (doc + usage are separate tickets).
+- [ ] SPTR-11 opt-in threading gate
+  - [ ] replace unconditional `C_MINI__SPTR_ATOMIC` with `C_MINI__SPTR_THREADED`, mirroring `C_MINI__RB_THREADED`.
+  - [ ] wire `MT_DEFS_sptr := -DC_MINI__SPTR_THREADED` in the Makefile; add sptr to the MT build/tests.
+  - [ ] non-threaded build keeps `size_t` counts and no pthread dependency; the non-atomic `#else` branch becomes reachable.
+  - [ ] package `_Generic` in `#ifdef` blocks and check compile ok for older C versions.
+- [ ] SPTR-12 dump fixes
+  - [ ] `sptr_dump.c`: store the `snprintf` return in `long`/`int` and check `< 0` before casting to `size_t`.
+  - [ ] check `dprintf` return and propagate failure; keep NULL pointer dump supported and returning true.
+- [ ] SPTR-13 norming (single ticket, details)
+  - `t_cm_owned_ptr` leftover tag `s_cm_rsptr`.
+  - unused `<assert.h>` in the header and `sptr_change.c`; `stdatomic.h` included when non-atomic.
+  - include style: `sptr_internals.c` uses `"smart_pointer.h"`, others use `"sptr/smart_pointer.h"`.
+  - `sptr_fb_new` uses `calloc(sizeof(*f), 1)` (swapped args; harmless).
+  - `sptr_make_shared_from_uniq` missing EALLOC log; `sptr_make_owned_from_uniq` logs WARN instead of ERR.
+  - `sptr_internals.c` / `sptr_is.c` log SUCCESS on invalid/false results; align with EARG.
+  - `sptr_dump.c` `%p` function-pointer cast is inconsistent across the four variants.
 
 ### tls
 - [ ] `ftls` -> xmacros for more than 1 struct
