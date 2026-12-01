@@ -47,6 +47,7 @@ pthread_mutex_t console_lock;
 #	define C_MINI__SPTR_LOG_ILLDTOR   C_MINI__SPTR_LOG_EARG ": Illegal(dtor)"
 #	define C_MINI__SPTR_LOG_ETODO     C_MINI__LOG_ETODO
 #	define C_MINI__SPTR_LOG_EALLOC    C_MINI__LOG_EALLOC
+#	define C_MINI__SPTR_LOG_EIO       C_MINI__LOG_F_PREFIX "I/O error"
 #endif
 
 /**

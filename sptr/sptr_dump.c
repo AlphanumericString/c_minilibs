@@ -16,17 +16,25 @@
 **/
 char *sptr_to_strings(const t_cm_strong_ptr *sptr) {
 	char       *ret = NULL;
+	int         n;
 	size_t      len;
 	const char *fmt = "SPTR STRONG { data %p, count %zu (weak:%zu), dtor %p}";
 
 	if (!sptr || !sptr->meta) return (strdup("SPTR STRONG (nil)"));
 
-	len = snprintf(ret, 0, fmt, sptr_getsc(sptr), sptr_get_strongcount_s(sptr),
-	               sptr_get_weakcount_s(sptr), (void *)sptr_get_dtors(sptr));
+	n = snprintf(NULL, 0, fmt, sptr_getsc(sptr), sptr_get_strongcount_s(sptr),
+	             sptr_get_weakcount_s(sptr), (void *)sptr_get_dtors(sptr));
+	if (n < 0) return (NULL);
+	len = (size_t)n;
 	ret = malloc(len + 1);
 	if (!ret) return (NULL);
-	snprintf(ret, len + 1, fmt, sptr_getsc(sptr), sptr_get_strongcount_s(sptr),
-	         sptr_get_weakcount_s(sptr), (void *)sptr_get_dtors(sptr));
+	n = snprintf(ret, len + 1, fmt, sptr_getsc(sptr),
+	             sptr_get_strongcount_s(sptr), sptr_get_weakcount_s(sptr),
+	             (void *)sptr_get_dtors(sptr));
+	if (n < 0) {
+		free(ret);
+		return (NULL);
+	}
 	return (ret);
 }
 /**
@@ -39,16 +47,24 @@ char *sptr_to_strings(const t_cm_strong_ptr *sptr) {
 **/
 char *sptr_to_stringw(const t_cm_weak_ptr *sptr) {
 	char       *ret = NULL;
+	int         n;
 	size_t      len;
 	const char *fmt = "SPTR WEAK { data %p, count %zu (weak:%zu), dtor %p}";
 
 	if (!sptr || !sptr->meta) return (strdup("SPTR WEAK (nil)"));
-	len = snprintf(ret, 0, fmt, sptr_getwc(sptr), sptr_get_strongcount_w(sptr),
-	               sptr_get_weakcount_w(sptr), (void *)sptr_get_dtorw(sptr));
+	n = snprintf(NULL, 0, fmt, sptr_getwc(sptr), sptr_get_strongcount_w(sptr),
+	             sptr_get_weakcount_w(sptr), (void *)sptr_get_dtorw(sptr));
+	if (n < 0) return (NULL);
+	len = (size_t)n;
 	ret = malloc(len + 1);
 	if (!ret) return (NULL);
-	snprintf(ret, len + 1, fmt, sptr_getwc(sptr), sptr_get_strongcount_w(sptr),
-	         sptr_get_weakcount_w(sptr), (void *)sptr_get_dtorw(sptr));
+	n = snprintf(ret, len + 1, fmt, sptr_getwc(sptr),
+	             sptr_get_strongcount_w(sptr), sptr_get_weakcount_w(sptr),
+	             (void *)sptr_get_dtorw(sptr));
+	if (n < 0) {
+		free(ret);
+		return (NULL);
+	}
 	return (ret);
 }
 /**
@@ -61,20 +77,25 @@ char *sptr_to_stringw(const t_cm_weak_ptr *sptr) {
 **/
 char *sptr_to_stringo(const t_cm_owned_ptr *sptr) {
 	char       *ret = NULL;
+	int         n;
 	size_t      len;
 	const char *fmt = "SPTR OWND %s { data %p, count %zu (weak:%zu), dtor %p}";
 
 	if (!sptr || !sptr->meta) return (strdup("SPTR OWND (nil)"));
-	len = snprintf(ret, 0, fmt, sptr->owner ? "owned" : "borrowed",
-	               sptr_getoc(sptr), sptr_get_strongcount_o(sptr),
-	               sptr_get_weakcount_o(sptr), (void *)sptr_get_dtoro(sptr));
-
+	n = snprintf(NULL, 0, fmt, sptr->owner ? "owned" : "borrowed",
+	             sptr_getoc(sptr), sptr_get_strongcount_o(sptr),
+	             sptr_get_weakcount_o(sptr), (void *)sptr_get_dtoro(sptr));
+	if (n < 0) return (NULL);
+	len = (size_t)n;
 	ret = malloc(len + 1);
 	if (!ret) return (NULL);
-	snprintf(ret, len + 1, fmt, sptr->owner ? "owned" : "borrowed",
-	         sptr_getoc(sptr), sptr_get_strongcount_o(sptr),
-	         sptr_get_weakcount_o(sptr), (void *)sptr_get_dtoro(sptr));
-
+	n = snprintf(ret, len + 1, fmt, sptr->owner ? "owned" : "borrowed",
+	             sptr_getoc(sptr), sptr_get_strongcount_o(sptr),
+	             sptr_get_weakcount_o(sptr), (void *)sptr_get_dtoro(sptr));
+	if (n < 0) {
+		free(ret);
+		return (NULL);
+	}
 	return (ret);
 }
 /**
@@ -87,14 +108,22 @@ char *sptr_to_stringo(const t_cm_owned_ptr *sptr) {
 **/
 char *sptr_to_stringu(const t_cm_uniq_ptr *sptr) {
 	char       *ret = NULL;
+	int         n;
 	size_t      len;
 	const char *fmt = "SPTR UNIQ { data %p, dtor %p}";
 
 	if (!sptr) return (strdup("SPTR UNIQ (nil)"));
-	len = snprintf(ret, 0, fmt, sptr_getuc(sptr), (void *)sptr_get_dtoru(sptr));
+	n = snprintf(NULL, 0, fmt, sptr_getuc(sptr), (void *)sptr_get_dtoru(sptr));
+	if (n < 0) return (NULL);
+	len = (size_t)n;
 	ret = malloc(len + 1);
 	if (!ret) return (NULL);
-	snprintf(ret, len + 1, fmt, sptr_getuc(sptr), (void *)sptr_get_dtoru(sptr));
+	n = snprintf(ret, len + 1, fmt, sptr_getuc(sptr),
+	             (void *)sptr_get_dtoru(sptr));
+	if (n < 0) {
+		free(ret);
+		return (NULL);
+	}
 	return (ret);
 }
 
@@ -109,6 +138,7 @@ char *sptr_to_stringu(const t_cm_uniq_ptr *sptr) {
 **/
 bool sptr_dumps(int fd, const t_cm_strong_ptr *sptr) {
 	char *s;
+	int   n;
 
 	if (fd < 0) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
@@ -119,8 +149,12 @@ bool sptr_dumps(int fd, const t_cm_strong_ptr *sptr) {
 		CM_LOG(C_MINI__LEVEL_ERR, C_MINI__SPTR_LOG_EALLOC)
 		return false;
 	}
-	dprintf(fd, "%s\n", s);
+	n = dprintf(fd, "%s\n", s);
 	free(s);
+	if (n < 0) {
+		CM_LOG(C_MINI__LEVEL_ERR, C_MINI__SPTR_LOG_EIO)
+		return false;
+	}
 	return true;
 }
 /**
@@ -134,6 +168,7 @@ bool sptr_dumps(int fd, const t_cm_strong_ptr *sptr) {
 **/
 bool sptr_dumpw(int fd, const t_cm_weak_ptr *wptr) {
 	char *s;
+	int   n;
 
 	if (fd < 0) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
@@ -144,8 +179,12 @@ bool sptr_dumpw(int fd, const t_cm_weak_ptr *wptr) {
 		CM_LOG(C_MINI__LEVEL_ERR, C_MINI__SPTR_LOG_EALLOC)
 		return false;
 	}
-	dprintf(fd, "%s\n", s);
+	n = dprintf(fd, "%s\n", s);
 	free(s);
+	if (n < 0) {
+		CM_LOG(C_MINI__LEVEL_ERR, C_MINI__SPTR_LOG_EIO)
+		return false;
+	}
 	return true;
 }
 /**
@@ -158,6 +197,7 @@ bool sptr_dumpw(int fd, const t_cm_weak_ptr *wptr) {
 **/
 bool sptr_dumpo(int fd, const t_cm_owned_ptr *optr) {
 	char *s;
+	int   n;
 
 	if (fd < 0) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
@@ -168,8 +208,12 @@ bool sptr_dumpo(int fd, const t_cm_owned_ptr *optr) {
 		CM_LOG(C_MINI__LEVEL_ERR, C_MINI__SPTR_LOG_EALLOC)
 		return false;
 	}
-	dprintf(fd, "%s\n", s);
+	n = dprintf(fd, "%s\n", s);
 	free(s);
+	if (n < 0) {
+		CM_LOG(C_MINI__LEVEL_ERR, C_MINI__SPTR_LOG_EIO)
+		return false;
+	}
 	return true;
 }
 /**
@@ -182,6 +226,7 @@ bool sptr_dumpo(int fd, const t_cm_owned_ptr *optr) {
 **/
 bool sptr_dumpu(int fd, const t_cm_uniq_ptr *uptr) {
 	char *s;
+	int   n;
 
 	if (fd < 0) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
@@ -192,7 +237,11 @@ bool sptr_dumpu(int fd, const t_cm_uniq_ptr *uptr) {
 		CM_LOG(C_MINI__LEVEL_ERR, C_MINI__SPTR_LOG_EALLOC)
 		return false;
 	}
-	dprintf(fd, "%s\n", s);
+	n = dprintf(fd, "%s\n", s);
 	free(s);
+	if (n < 0) {
+		CM_LOG(C_MINI__LEVEL_ERR, C_MINI__SPTR_LOG_EIO)
+		return false;
+	}
 	return true;
 }
