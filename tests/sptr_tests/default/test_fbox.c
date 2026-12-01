@@ -102,6 +102,7 @@ NO_COV void test_cm_fbox_get_cm_data(void) {
 
 	assert(sptr_fb_get_cm_data(&b0_ok) == true);
 	assert(sptr_fb_get_cm_data(&b1_null) == false);
+	assert(sptr_fb_get_cm_data(NULL) == false);
 }
 
 NO_COV void test_cm_fbox_init(void) {
@@ -113,8 +114,12 @@ NO_COV void test_cm_fbox_init(void) {
 	assert(res == &box);
 	assert(box.data == data);
 	assert(box.dtor == fbox_dt);
-	assert(sptr_fb_get_count(&box) == 0);
+	// a freshly initialized box owns exactly one strong reference
+	assert(sptr_fb_get_count(&box) == 1);
 	assert(sptri_wc_get(&box) == 0);
+	// and can therefore be incremented right away
+	assert(sptr_fb_increment(&box) == true);
+	assert(sptr_fb_get_count(&box) == 2);
 
 	res = sptr_fb_init(NULL, data, fbox_dt);
 	assert(res == NULL);
@@ -128,8 +133,14 @@ NO_COV void test_cm_fbox_new(void) {
 	assert(res != NULL);
 	assert(res->data == data);
 	assert(res->dtor == fbox_dt);
-	assert(sptr_fb_get_count(res) == 0);
+	assert(sptr_fb_get_count(res) == 1);
 	assert(sptri_wc_get(res) == 0);
 
+	// decrementing runs the dtor but leaves the storage to the caller
+	g_fbox_dtor_calls = 0;
+	assert(sptr_fb_decrement(res) == true);
+	assert(sptr_fb_get_count(res) == 0);
+	assert(!res->data && !res->dtor);
+	assert(g_fbox_dtor_calls == 1);
 	free(res);
 }
