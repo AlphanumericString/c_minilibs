@@ -105,14 +105,8 @@ general todo for the project
 ### sptr
 - [~] SPTR-3 fbox fixes
   - [:] SPTR-3.4 re-use fbox logic in strong/weak/owned/uniq delete paths instead of duplicating it (fbox helpers are currently test-only).
-- [x] SPTR-8 dtor mutation policy
-  - rule: the dtor may only mutate when `rc == 1` and the handle is strong/uniq/owner.
-  - [x] `sptr_set_dtors`: require `rc == 1` (currently only `rc != 0`).
-  - [x] `sptr_make_shared_from_strong`: if `d` is provided, require `rc == 1` (currently allows `rc > 1`).
-  - [x] `sptr_make_shared_from_weak`: the weak path can mutate the shared dtor; gate it.
-  - [x] `sptr_make_owned_from_owned`: the borrowed path writes `meta->dtor` directly; disallow or require owner && `rc == 1`.
-- [ ] SPTR-9 `sptr_make_owned_from_owned` with `rc == 0`
-  - [ ] require `rc > 0` like `sptr_copyo`; currently only checks `meta` and can borrow a destroyed object.
+- [x] SPTR-9 `sptr_make_owned_from_owned` with `rc == 0`
+  - [x] require `rc > 0` like `sptr_copyo`; currently only checks `meta` and can borrow a destroyed object.
 - [ ] SPTR-10 docs / API semantics
   - [ ] `sptr_copy`: document per-branch behavior (strong/weak increment + return the same pointer; owned borrows by value; uniq moves and zeroes the source) and the per-branch error return; do not change behavior.
   - [ ] `sptr_make_*` vs `sptr_into_*`: document make = create from a source, into = mutate/consume the source. Current make_* conversions from owned/uniq/strong also zero the source; document the ownership-transfer exceptions or align the code.

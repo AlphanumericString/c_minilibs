@@ -198,6 +198,8 @@ static void test_sptr_make_owned_from_owned_errors(void) {
 	    (t_cm_fbox){.data = data, .dtor = dtor, .rc = 1, .wc = 1};
 	t_cm_fbox b3_rc_many =
 	    (t_cm_fbox){.data = data, .dtor = dtor, .rc = 2, .wc = 1};
+	t_cm_fbox b4_rc0 =
+	    (t_cm_fbox){.data = data, .dtor = dtor, .rc = 0, .wc = 1};
 
 	t_cm_owned_ptr o0_meta_null =
 	    (t_cm_owned_ptr){.data = data, .meta = NULL, .owner = true};
@@ -209,6 +211,8 @@ static void test_sptr_make_owned_from_owned_errors(void) {
 	    (t_cm_owned_ptr){.data = data, .meta = &b2_borrow, .owner = false};
 	t_cm_owned_ptr o4_rc_many_dt =
 	    (t_cm_owned_ptr){.data = data, .meta = &b3_rc_many, .owner = true};
+	t_cm_owned_ptr o5_rc0 =
+	    (t_cm_owned_ptr){.data = data, .meta = &b4_rc0, .owner = true};
 
 	t_cm_owned_ptr res[] = {
 	    sptr_make_owned_from_owned(NULL, NULL),
@@ -218,6 +222,7 @@ static void test_sptr_make_owned_from_owned_errors(void) {
 	    sptr_make_owned_from_owned(&o2_data_null, NULL),
 	    sptr_make_owned_from_owned(&o3_borrow_dt, dtor),
 	    sptr_make_owned_from_owned(&o4_rc_many_dt, dtor),
+	    sptr_make_owned_from_owned(&o5_rc0, NULL),
 	};
 
 	assert(!res[0].data && !res[0].meta && !res[0].owner);
@@ -227,6 +232,7 @@ static void test_sptr_make_owned_from_owned_errors(void) {
 	assert(!res[4].data && !res[4].meta && !res[4].owner);
 	assert(!res[5].data && !res[5].meta && !res[5].owner);
 	assert(!res[6].data && !res[6].meta && !res[6].owner);
+	assert(!res[7].data && !res[7].meta && !res[7].owner);
 	// gated dtor mutations leave the boxes untouched
 	assert(b2_borrow.dtor == dtor && b2_borrow.wc == 1);
 	assert(b3_rc_many.dtor == dtor && b3_rc_many.rc == 2);
