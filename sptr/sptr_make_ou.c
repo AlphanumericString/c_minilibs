@@ -17,7 +17,7 @@
  * \ingroup sptr
 **/
 t_cm_owned_ptr sptr_make_owned_from_raw(void *raw_ptr, t_cm_dtor d) {
-	t_cm_owned_ptr ret = (t_cm_owned_ptr){0};
+	t_cm_owned_ptr ret = (t_cm_owned_ptr)C_MINI__SPTR_DEFAULT_VAL;
 	t_cm_fbox     *f;
 
 	if (!raw_ptr) {
@@ -47,10 +47,10 @@ t_cm_owned_ptr sptr_make_owned_from_raw(void *raw_ptr, t_cm_dtor d) {
 t_cm_owned_ptr sptr_make_owned_from_weak(t_cm_weak_ptr *w, t_cm_dtor _) {
 	if (!w) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
-		return ((t_cm_owned_ptr){0});
+		return ((t_cm_owned_ptr)C_MINI__SPTR_DEFAULT_VAL);
 	}
 	CM_LOG(C_MINI__LEVEL_ERR, C_MINI__SPTR_LOG_ILL)
-	return ((t_cm_owned_ptr){0});
+	return ((t_cm_owned_ptr)C_MINI__SPTR_DEFAULT_VAL);
 }
 /**
  * \brief create an owned pointer from a strong pointer
@@ -58,12 +58,12 @@ t_cm_owned_ptr sptr_make_owned_from_weak(t_cm_weak_ptr *w, t_cm_dtor _) {
  * \param d destructor to use when the object will be deallocated
  * \return owned pointer with owner set to true on success, or
  * zero-filled structure on failure
- * \note requires strong count == 1; if weak count == 0 frees or clears
- * strong_ptr
+ * \note requires strong count == 1 and data == meta->data; the source strong
+ * pointer is zeroed out on success (ownership is transferred)
  * \ingroup sptr
 **/
 t_cm_owned_ptr sptr_make_owned_from_strong(t_cm_strong_ptr *sp, t_cm_dtor d) {
-	t_cm_owned_ptr ret = (t_cm_owned_ptr){0};
+	t_cm_owned_ptr ret = (t_cm_owned_ptr)C_MINI__SPTR_DEFAULT_VAL;
 
 	if (!sp || sptr_get_rc(sp) != 1 || !sp->data ||
 	    sp->data != sp->meta->data) {
@@ -77,7 +77,7 @@ t_cm_owned_ptr sptr_make_owned_from_strong(t_cm_strong_ptr *sp, t_cm_dtor d) {
 	ret = (t_cm_owned_ptr){.owner = true, .meta = sp->meta, .data = sp->data};
 	if (d) ret.meta->dtor = d;
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__SPTR_LOG_SUCCESS)
-	*sp = (t_cm_strong_ptr){0};
+	*sp = (t_cm_strong_ptr)C_MINI__SPTR_DEFAULT_VAL;
 	return (ret);
 }
 /**
@@ -95,7 +95,7 @@ t_cm_owned_ptr sptr_make_owned_from_strong(t_cm_strong_ptr *sp, t_cm_dtor d) {
  * \ingroup sptr
 **/
 t_cm_owned_ptr sptr_make_owned_from_owned(t_cm_owned_ptr *owned, t_cm_dtor d) {
-	t_cm_owned_ptr ret = (t_cm_owned_ptr){0};
+	t_cm_owned_ptr ret = (t_cm_owned_ptr)C_MINI__SPTR_DEFAULT_VAL;
 
 	if (!owned || !owned->meta || !owned->data || !sptr_get_rc(owned)) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
@@ -128,7 +128,7 @@ t_cm_owned_ptr sptr_make_owned_from_owned(t_cm_owned_ptr *owned, t_cm_dtor d) {
  * \ingroup sptr
 **/
 t_cm_owned_ptr sptr_make_owned_from_uniq(t_cm_uniq_ptr *uptr, t_cm_dtor d) {
-	t_cm_owned_ptr ret = (t_cm_owned_ptr){0};
+	t_cm_owned_ptr ret = (t_cm_owned_ptr)C_MINI__SPTR_DEFAULT_VAL;
 	t_cm_fbox     *f;
 
 	if (!uptr || !uptr->data) {
@@ -148,7 +148,7 @@ t_cm_owned_ptr sptr_make_owned_from_uniq(t_cm_uniq_ptr *uptr, t_cm_dtor d) {
 	ret = (t_cm_owned_ptr){.owner = true, .meta = f, .data = f->data};
 	if (d) f->dtor = d;
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__SPTR_LOG_SUCCESS)
-	*uptr = (t_cm_uniq_ptr){0};
+	*uptr = (t_cm_uniq_ptr)C_MINI__SPTR_DEFAULT_VAL;
 	return (ret);
 }
 
@@ -166,7 +166,7 @@ t_cm_owned_ptr sptr_make_owned_from_uniq(t_cm_uniq_ptr *uptr, t_cm_dtor d) {
 t_cm_uniq_ptr sptr_make_uniq_from_raw(void *ptr, t_cm_dtor d) {
 	if (!ptr) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
-		return ((t_cm_uniq_ptr){0});
+		return ((t_cm_uniq_ptr)C_MINI__SPTR_DEFAULT_VAL);
 	}
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__SPTR_LOG_SUCCESS)
 	return ((t_cm_uniq_ptr){.data = ptr, .dtor = d});
@@ -182,10 +182,10 @@ t_cm_uniq_ptr sptr_make_uniq_from_raw(void *ptr, t_cm_dtor d) {
 t_cm_uniq_ptr sptr_make_uniq_from_weak(const t_cm_weak_ptr *ptr, t_cm_dtor _) {
 	if (!ptr) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
-		return ((t_cm_uniq_ptr){0});
+		return ((t_cm_uniq_ptr)C_MINI__SPTR_DEFAULT_VAL);
 	}
 	CM_LOG(C_MINI__LEVEL_ERR, C_MINI__SPTR_LOG_ILL)
-	return ((t_cm_uniq_ptr){0});
+	return ((t_cm_uniq_ptr)C_MINI__SPTR_DEFAULT_VAL);
 }
 /**
  * \brief create a new uniq pointer from a strong pointer
@@ -193,7 +193,8 @@ t_cm_uniq_ptr sptr_make_uniq_from_weak(const t_cm_weak_ptr *ptr, t_cm_dtor _) {
  * \param d the dtor to try to set. (if ptr has a dtor and d mismatch said dtor,
  * fails)
  * \return the newly created uniq pointer or a zeroed out uniq pointer
- * \note zeroes out the fields of ptr for data and dtor.
+ * \note consumes ptr: ownership is transferred and the source strong pointer is
+ * zeroed out on success
  * \ingroup sptr
 **/
 t_cm_uniq_ptr sptr_make_uniq_from_strong(t_cm_strong_ptr *ptr, t_cm_dtor d) {
@@ -201,18 +202,18 @@ t_cm_uniq_ptr sptr_make_uniq_from_strong(t_cm_strong_ptr *ptr, t_cm_dtor d) {
 
 	if (!ptr || sptr_get_rc(ptr) != 1 || !ptr->data) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
-		return ((t_cm_uniq_ptr){0});
+		return ((t_cm_uniq_ptr)C_MINI__SPTR_DEFAULT_VAL);
 	}
 	if (d && sptr_get_dtor(ptr) && sptr_get_dtor(ptr) != d) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_ILL)
-		return ((t_cm_uniq_ptr){0});
+		return ((t_cm_uniq_ptr)C_MINI__SPTR_DEFAULT_VAL);
 	}
 	ret = (t_cm_uniq_ptr){.data = sptr_get(ptr), .dtor = sptr_get_dtor(ptr)};
 	sptri_rc_dec(ptr->meta);
 	if (!sptri_wc_get(ptr->meta)) free(ptr->meta);
 	if (d) sptr_set_dtor(&ret, d);
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__SPTR_LOG_SUCCESS)
-	*ptr = (t_cm_strong_ptr){0};
+	*ptr = (t_cm_strong_ptr)C_MINI__SPTR_DEFAULT_VAL;
 	return (ret);
 }
 /**
@@ -221,7 +222,8 @@ t_cm_uniq_ptr sptr_make_uniq_from_strong(t_cm_strong_ptr *ptr, t_cm_dtor d) {
  * \param d the dtor to try to set. (if ptr has a dtor and d doesn't match said
  * dtor, fails)
  * \return the newly created uniq pointer or a zeroed out uniq pointer
- * \note zeroes out the fields of ptr for data and dtor.
+ * \note consumes ptr: ownership is transferred and the source owned pointer is
+ * zeroed out on success
  * \ingroup sptr
 **/
 t_cm_uniq_ptr sptr_make_uniq_from_owned(t_cm_owned_ptr *ptr, t_cm_dtor d) {
@@ -229,11 +231,11 @@ t_cm_uniq_ptr sptr_make_uniq_from_owned(t_cm_owned_ptr *ptr, t_cm_dtor d) {
 
 	if (!ptr || !ptr->owner || sptr_get_rc(ptr) != 1 || !sptr_get(ptr)) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
-		return ((t_cm_uniq_ptr){0});
+		return ((t_cm_uniq_ptr)C_MINI__SPTR_DEFAULT_VAL);
 	}
 	if (d && sptr_get_dtor(ptr) && sptr_get_dtor(ptr) != d) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_ILL)
-		return ((t_cm_uniq_ptr){0});
+		return ((t_cm_uniq_ptr)C_MINI__SPTR_DEFAULT_VAL);
 	}
 	ret = (t_cm_uniq_ptr){.data = sptr_get(ptr), .dtor = sptr_get_dtor(ptr)};
 	sptri_rc_dec(ptr->meta);
@@ -241,7 +243,7 @@ t_cm_uniq_ptr sptr_make_uniq_from_owned(t_cm_owned_ptr *ptr, t_cm_dtor d) {
 	if (!sptri_wc_get(ptr->meta)) free(ptr->meta);
 	if (d) ret.dtor = d;
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__SPTR_LOG_SUCCESS)
-	*ptr = (t_cm_owned_ptr){0};
+	*ptr = (t_cm_owned_ptr)C_MINI__SPTR_DEFAULT_VAL;
 	return (ret);
 }
 /**
@@ -258,15 +260,15 @@ t_cm_uniq_ptr sptr_make_uniq_from_uniq(t_cm_uniq_ptr *ptr, t_cm_dtor d) {
 
 	if (!ptr || !ptr->data) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
-		return ((t_cm_uniq_ptr){0});
+		return ((t_cm_uniq_ptr)C_MINI__SPTR_DEFAULT_VAL);
 	}
 	if (d && sptr_get_dtor(ptr) && sptr_get_dtor(ptr) != d) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_ILL)
-		return ((t_cm_uniq_ptr){0});
+		return ((t_cm_uniq_ptr)C_MINI__SPTR_DEFAULT_VAL);
 	}
 	ret = (t_cm_uniq_ptr){.data = ptr->data, .dtor = ptr->dtor};
 	if (d) ret.dtor = d;
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__SPTR_LOG_SUCCESS)
-	*ptr = (t_cm_uniq_ptr){0};
+	*ptr = (t_cm_uniq_ptr)C_MINI__SPTR_DEFAULT_VAL;
 	return (ret);
 }

@@ -12,17 +12,12 @@ general todo for the project
 ### Coverage
 - [:] multi-threaded tests (needs re-compilation for `#ifdef` branches)
   - [ ] sptr (tests tracked in CC-3)
-  - [x] rb
 - [:] da -> oscillation around boundary with `auto_shrink`
-- [x] restrict MT tests to specific modules
-- [x] add MT tests to coverage mapping
 
 ### Tooling / CI
 - [:] GitHub CI
   - [:] add cppcheck step
   - [ ] add minimum coverage requirement before main
-  - [x] norm
-  - [x] restrict run to only needed
 - [ ] detect glibc < 2.34 and auto-add `-lrt` for `shm_open` (magic `rb` backend).
 
 ### Logging / shared runtime
@@ -50,7 +45,7 @@ general todo for the project
   - [:] add resources for new modules
   - [:] resources on current modules - read for ideas on what to add/do
 - [~] polish current module docs
-  - [x] rb
+  - [>] sptr
   - [ ] tls
   - [ ] tpm
 - [:] real-project examples
@@ -105,19 +100,17 @@ general todo for the project
 ### sptr
 - [~] SPTR-3 fbox fixes
   - [:] SPTR-3.4 re-use fbox logic in strong/weak/owned/uniq delete paths instead of duplicating it (fbox helpers are currently test-only).
-- [x] SPTR-9 `sptr_make_owned_from_owned` with `rc == 0`
-  - [x] require `rc > 0` like `sptr_copyo`; currently only checks `meta` and can borrow a destroyed object.
-- [ ] SPTR-10 docs / API semantics
-  - [ ] `sptr_copy`: document per-branch behavior (strong/weak increment + return the same pointer; owned borrows by value; uniq moves and zeroes the source) and the per-branch error return; do not change behavior.
-  - [ ] `sptr_make_*` vs `sptr_into_*`: document make = create from a source, into = mutate/consume the source. Current make_* conversions from owned/uniq/strong also zero the source; document the ownership-transfer exceptions or align the code.
-  - [ ] `is_uniq`/`is_shared`: document that `is_shared` means alive (`rc >= 1`), not `> 1`; resolve/document `sptr_is_sharedu == false` vs `sptr_get_rc(uniq) == 1`; note `sptr_is_uniqo` ignores `owner`.
-  - [ ] `sptr_make_shared` doc: returns a zeroed struct on failure, not NULL.
-  - [ ] `sptr_make_shared_from_owned` doc: ownership is transferred, `rc` stays 1 (it is not decremented).
-  - [ ] `sptr_make_owned_from_strong` doc: remove the internal note about freeing/clearing; users should not need internals.
-  - [ ] `sptr_make_uniq` doc: returns `t_cm_uniq_ptr`, not `t_cm_owned_ptr`.
-  - [ ] `sptr_into_*` doc: update to reflect the consume/mutate contract and source-discard requirement.
-  - [ ] document `C_MINI__SPTR_DEFAULT_VAL` as the supported initializer for `auto_*`/empty sptr variables.
-  - [ ] use `C_MINI__SPTR_DEFAULT_VAL` internally instead of raw `{0}` where appropriate (doc + usage are separate tickets).
+- [x] SPTR-10 docs / API semantics
+  - [x] `sptr_copy`: document per-branch behavior (strong/weak increment + return the same pointer; owned borrows by value; uniq moves and zeroes the source) and the per-branch error return; do not change behavior.
+  - [x] `sptr_make_*` vs `sptr_into_*`: document make = create from a source, into = mutate/consume the source. Current make_* conversions from owned/uniq/strong also zero the source; document the ownership-transfer exceptions or align the code.
+  - [x] `is_uniq`/`is_shared`: document that `is_shared` means alive (`rc >= 1`), not `> 1`; resolve/document `sptr_is_sharedu == false` vs `sptr_get_rc(uniq) == 1`; note `sptr_is_uniqo` ignores `owner`.
+  - [x] `sptr_make_shared` doc: returns a zeroed struct on failure, not NULL.
+  - [x] `sptr_make_shared_from_owned` doc: ownership is transferred, `rc` stays 1 (it is not decremented).
+  - [x] `sptr_make_owned_from_strong` doc: remove the internal note about freeing/clearing; users should not need internals.
+  - [x] `sptr_make_uniq` doc: returns `t_cm_uniq_ptr`, not `t_cm_owned_ptr`.
+  - [x] `sptr_into_*` doc: update to reflect the consume/mutate contract and source-discard requirement.
+  - [x] document `C_MINI__SPTR_DEFAULT_VAL` as the supported initializer for `auto_*`/empty sptr variables.
+  - [x] use `C_MINI__SPTR_DEFAULT_VAL` internally instead of raw `{0}` where appropriate (doc + usage are separate tickets).
 - [ ] SPTR-11 opt-in threading gate
   - [ ] replace unconditional `C_MINI__SPTR_ATOMIC` with `C_MINI__SPTR_THREADED`, mirroring `C_MINI__RB_THREADED`.
   - [ ] wire `MT_DEFS_sptr := -DC_MINI__SPTR_THREADED` in the Makefile; add sptr to the MT build/tests.

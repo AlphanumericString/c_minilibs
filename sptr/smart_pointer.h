@@ -32,6 +32,16 @@ pthread_mutex_t console_lock;
 #	define C_MINI__SPTR_LOG_EALLOC    C_MINI__LOG_EALLOC
 #endif
 
+/**
+ * \def C_MINI__SPTR_DEFAULT_VAL
+ * \brief supported zero/empty initializer for smart pointer variables
+ * \note use it to declare an empty, valid-to-delete handle, e.g.
+ * `t_cm_strong_ptr s = C_MINI__SPTR_DEFAULT_VAL;`. This is required for
+ * `auto_*` variables that are not assigned immediately and for any handle that
+ * may later be passed to `sptr_delete`/`sptr_into_*`. `{0}` is equivalent but
+ * this macro documents the intent.
+ * \ingroup sptr
+**/
 #define C_MINI__SPTR_DEFAULT_VAL {0}
 
 /**
@@ -123,7 +133,11 @@ t_cm_strong_ptr sptr_make_shared_from_uniq(t_cm_uniq_ptr *uniq_ptr,
  * \brief _generic macro to re-direct to sptr_make_shared*
  * \param pointer pointer to wrap (raw, weak, strong, owned, uniq)
  * \param dtor destructor callback to call when freeing pointer
- * \return created or updated smart pointer, or NULL on failure
+ * \return created or updated smart pointer; on failure a zero-filled struct is
+ * returned (never a NULL pointer)
+ * \note make/create the handle from a source; when the source owns the data
+ * strongly (strong/owned/uniq), the conversion transfers ownership and zeroes
+ * the source handle out
  * \note for specifics, check the doc for sptr_make_shared_from_<type>
  * \ingroup sptr
 **/
@@ -187,7 +201,7 @@ t_cm_uniq_ptr sptr_make_uniq_from_uniq(t_cm_uniq_ptr *uptr, t_cm_dtor d);
  * \brief _generic macro to re-direct to sptr_make_uniq*
  * \param pointer pointer to wrap (raw pointer, strong ptr, or uniq ptr)
  * \param dtor destructor callback to call when freeing pointer
- * \return unique pointer struct (t_cm_owned_ptr)
+ * \return unique pointer struct (t_cm_uniq_ptr)
  * \note for specifics, check the doc for sptr_make_uniq_from_<type>
  * \ingroup sptr
 **/
@@ -208,6 +222,10 @@ bool sptr_is_uniqu(const t_cm_uniq_ptr *u);
  * \brief _generic macro to re-direct to sptr_is_uniq*
  * \param pointer smart pointer to check (weak, strong, owned, uniq)
  * \return true if the smart pointer has a strong count of 1, false otherwise
+ * \note `sptr_is_uniqo` only checks the strong count and ignores the `owner`
+ * flag, so a borrowed owned handle can report unique.
+ * \note a uniq handle has no metadata box: its "strong count" is synthesised
+ * from `data != NULL`.
  * \note for specifics, check the doc for sptr_is_uniq<type's letter>
  * \ingroup sptr
 **/
@@ -232,6 +250,9 @@ bool sptr_is_sharedu(const t_cm_uniq_ptr *u);
  * \param pointer smart pointer to check (weak, strong, owned, uniq)
  * \return true if the smart pointer has a strong count greater than or equal to
  * 1, false otherwise
+ * \note "shared" means alive (`rc >= 1`), not `rc > 1`.
+ * \note `sptr_is_sharedu` always returns false: a uniq handle is never shared
+ * even though `sptr_get_rc(uniq)` is 1 for a live uniq pointer.
  * \note for specifics, check the doc for sptr_is_shared<type's letter>
  * \ingroup sptr
 **/
@@ -394,7 +415,10 @@ t_cm_uniq_ptr    sptr_copyu(t_cm_uniq_ptr *ptr);
  * \def sptr_copy(pointer)
  * \brief _generic macro to re-direct to sptr_copy*
  * \param pointer smart pointer to copy
- * \return copied smart pointer (or empty t_cm_owned_ptr on error)
+ * \return strong/weak: the same handle with its count incremented (NULL on
+ * error); owned: a borrowed copy returned by value (empty struct on error);
+ * uniq: a moved copy returned by value with the source zeroed (empty struct on
+ * error)
  * \note for specifics, check the doc for sptr_copy<type's letter>
  * \ingroup sptr
 **/
@@ -452,6 +476,14 @@ char *sptr_to_stringu(const t_cm_uniq_ptr *sptr);
 	    const t_cm_owned_ptr *: sptr_to_stringo)(pointer)
 
 // -- non generic functions
+//
+// make_* vs into_*:
+//   make_* creates a handle (or a new box) from a source. When the source owns
+//   the data strongly (strong/owned/uniq), ownership is transferred and the
+//   source handle is zeroed out on success.
+//   into_* mutates/converts the source handle in place and zeroes it out. The
+//   caller must discard the source afterwards (the zeroed struct makes auto_*
+//   cleanup and double-delete harmless).
 
 t_cm_strong_ptr sptr_into_strong(t_cm_weak_ptr *sptr);
 t_cm_weak_ptr   sptr_into_weak(t_cm_strong_ptr *sptr);

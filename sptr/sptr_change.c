@@ -11,8 +11,9 @@
  * \note converts pointer in-place (increments strong count, decrements
  * weak count); fails if sptr is NULL, weak count is 0, or the strong count is
  * already 0
- * \warning the given weak pointer is zeroed out on success, so it must not be
- * used or deleted afterwards (this makes auto_* cleanup and double-delete safe)
+ * \note consumes the weak handle: it is zeroed out on success, so the caller
+ * must discard the source afterwards (the zeroed struct makes auto_* cleanup
+ * and double-delete harmless)
  * \ingroup sptr
 **/
 t_cm_strong_ptr sptr_into_strong(t_cm_weak_ptr *sptr) {
@@ -20,15 +21,15 @@ t_cm_strong_ptr sptr_into_strong(t_cm_weak_ptr *sptr) {
 
 	if (!sptr || !sptr->meta || sptr_get_wc(sptr) == 0) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_ILLDATA)
-		return ((t_cm_strong_ptr){0});
+		return ((t_cm_strong_ptr)C_MINI__SPTR_DEFAULT_VAL);
 	}
 	if (!sptri_rc_try_inc(sptr->meta)) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_ILLDATA)
-		return ((t_cm_strong_ptr){0});
+		return ((t_cm_strong_ptr)C_MINI__SPTR_DEFAULT_VAL);
 	}
 	ret = (t_cm_strong_ptr){.meta = sptr->meta, .data = sptr->meta->data};
 	sptri_wc_dec(sptr->meta);
-	*sptr = (t_cm_weak_ptr){0};
+	*sptr = (t_cm_weak_ptr)C_MINI__SPTR_DEFAULT_VAL;
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__SPTR_LOG_SUCCESS)
 	return (ret);
 }
@@ -39,8 +40,9 @@ t_cm_strong_ptr sptr_into_strong(t_cm_weak_ptr *sptr) {
  * \note converts pointer in-place; decrements strong count and increments
  * weak count; if strong count reaches 0, calls destructor on data and sets data
  * to NULL
- * \warning the given strong pointer is zeroed out on success, so it must not be
- * used or deleted afterwards (this makes auto_* cleanup and double-delete safe)
+ * \note consumes the strong handle: it is zeroed out on success, so the caller
+ * must discard the source afterwards (the zeroed struct makes auto_* cleanup
+ * and double-delete harmless)
  * \ingroup sptr
 **/
 t_cm_weak_ptr sptr_into_weak(t_cm_strong_ptr *sptr) {
@@ -48,7 +50,7 @@ t_cm_weak_ptr sptr_into_weak(t_cm_strong_ptr *sptr) {
 
 	if (!sptr || !sptr->meta || sptr_get_rc(sptr) == 0) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
-		return ((t_cm_weak_ptr){0});
+		return ((t_cm_weak_ptr)C_MINI__SPTR_DEFAULT_VAL);
 	}
 	ret = (t_cm_weak_ptr){sptr->meta};
 	if (sptri_rc_dec(sptr->meta)) {
@@ -56,7 +58,7 @@ t_cm_weak_ptr sptr_into_weak(t_cm_strong_ptr *sptr) {
 		sptr->meta->data = NULL;
 	}
 	sptri_wc_inc(sptr->meta);
-	*sptr = (t_cm_strong_ptr){0};
+	*sptr = (t_cm_strong_ptr)C_MINI__SPTR_DEFAULT_VAL;
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__SPTR_LOG_SUCCESS)
 	return (ret);
 }
@@ -114,7 +116,7 @@ bool sptr_move_ownership(t_cm_owned_ptr *dest, t_cm_owned_ptr *from) {
 		return (false);
 	}
 	r     = *from;
-	*from = (t_cm_owned_ptr){0};
+	*from = (t_cm_owned_ptr)C_MINI__SPTR_DEFAULT_VAL;
 	*dest = r;
 	return (true);
 }
@@ -142,7 +144,7 @@ t_cm_uniq_ptr *sptr_uniq_yield(t_cm_uniq_ptr *dst, t_cm_uniq_ptr *src) {
 	}
 	if (dst->data) sptr_delete(dst);
 	*dst = *src;
-	*src = (t_cm_uniq_ptr){0};
+	*src = (t_cm_uniq_ptr)C_MINI__SPTR_DEFAULT_VAL;
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__SPTR_LOG_SUCCESS)
 	return (dst);
 }

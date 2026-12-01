@@ -4,7 +4,9 @@
 /**
  * \brief copy a strong pointer by incrementing its strong reference count
  * \param strong_ptr strong pointer to copy
- * \return the strong pointer on success, NULL on failure
+ * \return the same strong handle (aliased) on success, NULL on failure
+ * \note increments the strong count and returns the argument pointer itself;
+ * the caller becomes responsible for releasing the extra strong reference
  * \note fails if strong_ptr is NULL or its strong count is 0
  * \ingroup sptr
 **/
@@ -24,7 +26,9 @@ t_cm_strong_ptr *sptr_copys(t_cm_strong_ptr *strong_ptr) {
 /**
  * \brief copy a weak pointer by incrementing its weak reference count
  * \param weak_ptr weak pointer to copy
- * \return the weak pointer on success, NULL on failure
+ * \return the same weak handle (aliased) on success, NULL on failure
+ * \note increments the weak count and returns the argument pointer itself; the
+ * caller becomes responsible for releasing the extra weak reference
  * \note fails if argument is NULL or its weak count is 0
  * \ingroup sptr
 **/
@@ -44,10 +48,11 @@ t_cm_weak_ptr *sptr_copyw(t_cm_weak_ptr *weak_ptr) {
 /**
  * \brief create a borrowed (non-owning) copy of an owned pointer
  * \param owned_ptr owned pointer to copy
- * \return new non-owning owned pointer with incremented weak count, or
- * zero-filled owned pointer structure on failure
- * \note the returned owned pointer has owner set to false and increments
- * weak count; fails if argument is NULL or strong count is 0
+ * \return a non-owning owned copy by value, or a zero-filled owned structure on
+ * failure
+ * \note the returned owned pointer has owner set to false and increments the
+ * weak count; the source handle is left unchanged
+ * \note fails if argument is NULL, has no metadata, or its strong count is 0
  * \ingroup sptr
 **/
 t_cm_owned_ptr sptr_copyo(t_cm_owned_ptr *owned_ptr) {
@@ -55,11 +60,11 @@ t_cm_owned_ptr sptr_copyo(t_cm_owned_ptr *owned_ptr) {
 
 	if (!owned_ptr || !owned_ptr->meta) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
-		return ((t_cm_owned_ptr){0});
+		return ((t_cm_owned_ptr)C_MINI__SPTR_DEFAULT_VAL);
 	}
 	if (!sptr_get_rc(owned_ptr)) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_ILLDATA)
-		return ((t_cm_owned_ptr){0});
+		return ((t_cm_owned_ptr)C_MINI__SPTR_DEFAULT_VAL);
 	}
 	sptri_wc_inc(owned_ptr->meta);
 	ret       = *owned_ptr;
@@ -68,10 +73,12 @@ t_cm_owned_ptr sptr_copyo(t_cm_owned_ptr *owned_ptr) {
 	return (ret);
 }
 /**
- * \brief copies a uniq pointer to a returned value.
+ * \brief moves a uniq pointer into a returned value
  * \param ptr the uniq pointer to use as a source
- * \return a new uniq pointer with values from the source uniq
- * \note the uniq source pointer given is zeroed out
+ * \return a uniq pointer holding the source values, or a zero-filled struct
+ * when ptr is NULL
+ * \note no allocation or refcount change: the source uniq handle is moved and
+ * zeroed out. A copy of an empty handle returns an empty handle.
  * \ingroup sptr
 **/
 t_cm_uniq_ptr sptr_copyu(t_cm_uniq_ptr *ptr) {
@@ -79,10 +86,10 @@ t_cm_uniq_ptr sptr_copyu(t_cm_uniq_ptr *ptr) {
 
 	if (!ptr) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
-		return ((t_cm_uniq_ptr){0});
+		return ((t_cm_uniq_ptr)C_MINI__SPTR_DEFAULT_VAL);
 	}
 	ret  = (t_cm_uniq_ptr){.data = ptr->data, .dtor = ptr->dtor};
-	*ptr = (t_cm_uniq_ptr){0};
+	*ptr = (t_cm_uniq_ptr)C_MINI__SPTR_DEFAULT_VAL;
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__SPTR_LOG_SUCCESS)
 	return (ret);
 }
