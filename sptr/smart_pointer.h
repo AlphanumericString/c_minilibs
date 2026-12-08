@@ -76,6 +76,9 @@ typedef struct {
 #ifdef C_MINI__SPTR_THREADED
 	atomic_size_t rc;
 	atomic_size_t wc;
+	// total live handles (rc + wc); only the thread that drops it to zero frees
+	// the box, which avoids the split-counter last-release race
+	atomic_size_t refs;
 #else
 	size_t rc;
 	size_t wc;
@@ -1056,6 +1059,55 @@ size_t sptri_rc_get(const t_cm_fbox *b);
  * \ingroup sptr_internals
 **/
 size_t sptri_wc_get(const t_cm_fbox *b);
+
+#	ifdef C_MINI__SPTR_THREADED
+/**
+ * \brief increase the total live-handle count of a box
+ * \param b the box to increment
+ * \ingroup sptr_internals
+**/
+void   sptri_refs_inc(t_cm_fbox *b);
+/**
+ * \brief decrease the total live-handle count of a box
+ * \param b the box to decrement
+ * \return true when this release dropped the last live handle
+ * \ingroup sptr_internals
+**/
+bool   sptri_refs_dec(t_cm_fbox *b);
+/**
+ * \brief read the total live-handle count of a box
+ * \param b the box to read
+ * \return the current handle count
+ * \ingroup sptr_internals
+**/
+size_t sptri_refs_get(const t_cm_fbox *b);
+
+#		define SPTRI_REFS_INIT(b, n) atomic_init(&(b)->refs, (n))
+// refs == 0 means the box was not created through the API (manual aggregates
+// in tests): fall back to the legacy rc/wc check instead of touching refs.
+#		define SPTRI_REFS_INC(b)                                              \
+			do {                                                               \
+				if (sptri_refs_get(b)) sptri_refs_inc(b);                      \
+			} while (0)
+#		define SPTRI_REFS_DEC(b)                                              \
+			(sptri_refs_get(b) ? sptri_refs_dec(b) : false)
+#		define SPTRI_REFS_FREE_LAST(b)                                        \
+			do {                                                               \
+				if (sptri_refs_get(b)) {                                       \
+					if (sptri_refs_dec(b)) free(b);                            \
+				} else if (!sptri_rc_get(b) && !sptri_wc_get(b)) {             \
+					free(b);                                                   \
+				}                                                              \
+			} while (0)
+#	else
+#		define SPTRI_REFS_INIT(b, n) ((void)(b), (void)(n))
+#		define SPTRI_REFS_INC(b)     ((void)(b))
+#		define SPTRI_REFS_DEC(b)     (false)
+#		define SPTRI_REFS_FREE_LAST(b)                                        \
+			do {                                                               \
+				if (!sptri_rc_get(b) && !sptri_wc_get(b)) free(b);             \
+			} while (0)
+#	endif
 /** @} **/
 
 #endif // !C_MINI__SPTR_INTERNAL

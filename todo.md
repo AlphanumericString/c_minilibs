@@ -11,7 +11,7 @@ general todo for the project
 
 ### Coverage
 - [:] multi-threaded tests (needs re-compilation for `#ifdef` branches)
-  - [ ] sptr (tests tracked in CC-3)
+  - [x] sptr (tests tracked in CC-3)
 - [:] da -> oscillation around boundary with `auto_shrink`
 
 ### Tooling / CI
@@ -21,14 +21,8 @@ general todo for the project
 - [ ] detect glibc < 2.34 and auto-add `-lrt` for `shm_open` (magic `rb` backend).
 
 ### Testing
-- [ ] CC-3 better tests (global)
-  - [ ] sptr: empty uniq into shared/owned; fbox `get(NULL)`; fbox `new` + `increment`; fbox decrement ownership/free; `into_*` source reuse / `auto_*` cleanup; self move/yield and empty yield; borrowed owned `is_uniq`; uniq `is_shared` vs `get_rc`; from_strong data/meta mismatch with NULL dtor; `make_owned_from_owned` `rc == 0`; transfer ownership refcount balance; dtor mutation with `rc != 1`; `make_owned` weak generic; MT refcount tests.
-
-### README / docs
-- [x] CC-4 README `sptr` section
-  - [x] `uniq` is not backed by a metadata box.
-  - [x] document the `owned` borrowed mode, `auto_*`, and the fbox helpers.
-  - [x] document the thread-safety guarantees.
+- [x] CC-3 better tests (global)
+  - [x] sptr: empty uniq into shared/owned; fbox `get(NULL)`; fbox `new` + `increment`; fbox decrement ownership/free; `into_*` source reuse / `auto_*` cleanup; self move/yield and empty yield; borrowed owned `is_uniq`; uniq `is_shared` vs `get_rc`; from_strong data/meta mismatch with NULL dtor; `make_owned_from_owned` `rc == 0`; transfer ownership refcount balance; dtor mutation with `rc != 1`; `make_owned` weak generic; MT refcount tests.
 
 ### COMPATIBALITY / c99
 - [ ] sptr
@@ -110,14 +104,6 @@ general todo for the project
 ### sptr
 - [~] SPTR-3 fbox fixes
   - [:] SPTR-3.4 re-use fbox logic in strong/weak/owned/uniq delete paths instead of duplicating it (fbox helpers are currently test-only).
-- [x] SPTR-13 norming (single ticket, details)
-  - `t_cm_owned_ptr` leftover tag `s_cm_rsptr`.
-  - unused `<assert.h>` in the header and `sptr_change.c`; `stdatomic.h` included when non-atomic.
-  - include style: `sptr_internals.c` uses `"smart_pointer.h"`, others use `"sptr/smart_pointer.h"`.
-  - `sptr_fb_new` uses `calloc(sizeof(*f), 1)` (swapped args; harmless).
-  - `sptr_make_shared_from_uniq` missing EALLOC log; `sptr_make_owned_from_uniq` logs WARN instead of ERR.
-  - `sptr_internals.c` / `sptr_is.c` log SUCCESS on invalid/false results; align with EARG.
-  - `sptr_dump.c` `%p` function-pointer cast is inconsistent across the four variants.
 
 ### tls
 - [ ] `ftls` -> xmacros for more than 1 struct

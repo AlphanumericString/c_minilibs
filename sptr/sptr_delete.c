@@ -24,8 +24,8 @@ bool sptr_deletes(t_cm_strong_ptr *ptr) {
 		if (ptr->meta->dtor) ptr->meta->dtor(ptr->data);
 		ptr->meta->dtor = NULL;
 		ptr->meta->data = NULL;
-		if (!sptri_wc_get(ptr->meta)) free(ptr->meta);
 	}
+	SPTRI_REFS_FREE_LAST(ptr->meta);
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__SPTR_LOG_SUCCESS)
 	*ptr = (t_cm_strong_ptr)C_MINI__SPTR_DEFAULT_VAL;
 	return (true);
@@ -45,7 +45,8 @@ bool sptr_deletew(t_cm_weak_ptr *ptr) {
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_EARG)
 		return (false);
 	}
-	if (sptri_wc_dec(ptr->meta) && !sptri_rc_get(ptr->meta)) free(ptr->meta);
+	sptri_wc_dec(ptr->meta);
+	SPTRI_REFS_FREE_LAST(ptr->meta);
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__SPTR_LOG_SUCCESS)
 	*ptr = (t_cm_weak_ptr)C_MINI__SPTR_DEFAULT_VAL;
 	return (true);
@@ -75,11 +76,11 @@ bool sptr_deleteo(t_cm_owned_ptr *ptr) {
 			if (ptr->meta->dtor) ptr->meta->dtor(ptr->data);
 			ptr->meta->dtor = NULL;
 			ptr->meta->data = NULL;
-			if (!sptri_wc_get(ptr->meta)) free(ptr->meta);
 		}
-	} else if (sptri_wc_dec(ptr->meta) && !sptri_rc_get(ptr->meta)) {
-		free(ptr->meta);
+	} else {
+		sptri_wc_dec(ptr->meta);
 	}
+	SPTRI_REFS_FREE_LAST(ptr->meta);
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__SPTR_LOG_SUCCESS)
 	*ptr = (t_cm_owned_ptr)C_MINI__SPTR_DEFAULT_VAL;
 	return (true);

@@ -29,7 +29,8 @@ t_cm_owned_ptr sptr_make_owned_from_raw(void *raw_ptr, t_cm_dtor d) {
 		CM_LOG(C_MINI__LEVEL_ERR, C_MINI__SPTR_LOG_EALLOC)
 		return (ret);
 	}
-	*f  = (t_cm_fbox){.data = raw_ptr, .dtor = d, .rc = 1, .wc = 0};
+	*f = (t_cm_fbox){.data = raw_ptr, .dtor = d, .rc = 1, .wc = 0};
+	SPTRI_REFS_INIT(f, 1);
 	ret = (t_cm_owned_ptr){.owner = true, .meta = f, .data = raw_ptr};
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__SPTR_LOG_SUCCESS)
 	return (ret);
@@ -112,6 +113,7 @@ t_cm_owned_ptr sptr_make_owned_from_owned(t_cm_owned_ptr *owned, t_cm_dtor d) {
 		return (ret);
 	}
 	sptri_wc_inc(owned->meta);
+	SPTRI_REFS_INC(owned->meta);
 	ret       = *owned;
 	ret.owner = false;
 	if (d) ret.meta->dtor = d;
@@ -145,7 +147,8 @@ t_cm_owned_ptr sptr_make_owned_from_uniq(t_cm_uniq_ptr *uptr, t_cm_dtor d) {
 		CM_LOG(C_MINI__LEVEL_ERR, C_MINI__SPTR_LOG_EALLOC)
 		return (ret);
 	}
-	*f  = (t_cm_fbox){.data = uptr->data, .dtor = uptr->dtor, 1, 0};
+	*f = (t_cm_fbox){.data = uptr->data, .dtor = uptr->dtor, 1, 0};
+	SPTRI_REFS_INIT(f, 1);
 	ret = (t_cm_owned_ptr){.owner = true, .meta = f, .data = f->data};
 	if (d) f->dtor = d;
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__SPTR_LOG_SUCCESS)
@@ -211,7 +214,7 @@ t_cm_uniq_ptr sptr_make_uniq_from_strong(t_cm_strong_ptr *ptr, t_cm_dtor d) {
 	}
 	ret = (t_cm_uniq_ptr){.data = sptr_gets(ptr), .dtor = sptr_get_dtors(ptr)};
 	sptri_rc_dec(ptr->meta);
-	if (!sptri_wc_get(ptr->meta)) free(ptr->meta);
+	SPTRI_REFS_FREE_LAST(ptr->meta);
 	if (d) sptr_set_dtoru(&ret, d);
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__SPTR_LOG_SUCCESS)
 	*ptr = (t_cm_strong_ptr)C_MINI__SPTR_DEFAULT_VAL;
@@ -242,7 +245,7 @@ t_cm_uniq_ptr sptr_make_uniq_from_owned(t_cm_owned_ptr *ptr, t_cm_dtor d) {
 	ret = (t_cm_uniq_ptr){.data = sptr_geto(ptr), .dtor = sptr_get_dtoro(ptr)};
 	sptri_rc_dec(ptr->meta);
 	ptr->owner = false;
-	if (!sptri_wc_get(ptr->meta)) free(ptr->meta);
+	SPTRI_REFS_FREE_LAST(ptr->meta);
 	if (d) ret.dtor = d;
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__SPTR_LOG_SUCCESS)
 	*ptr = (t_cm_owned_ptr)C_MINI__SPTR_DEFAULT_VAL;
