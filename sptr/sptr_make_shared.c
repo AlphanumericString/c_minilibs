@@ -2,7 +2,6 @@
 #include <stdlib.h>
 
 #define C_MINI__SPTR_INTERNAL
-#define C_MINI__SPTR_CONSOLE_LOCK // make_shared
 #include "sptr/smart_pointer.h"
 
 // *------*

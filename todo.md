@@ -20,15 +20,6 @@ general todo for the project
   - [ ] add minimum coverage requirement before main
 - [ ] detect glibc < 2.34 and auto-add `-lrt` for `shm_open` (magic `rb` backend).
 
-### Logging / shared runtime
-- [ ] CC-1 `console_lock` / thread-safe logging ownership
-  - `console_lock` is defined in `sptr/smart_pointer.h` (zero-initialized, not `PTHREAD_MUTEX_INITIALIZER`) and in `tpm/tpm_worker.c`; linking sptr + tpm gives `multiple definition of console_lock`.
-  - [ ] move the single definition to `common_base` (or a dedicated `.c`) with `PTHREAD_MUTEX_INITIALIZER`; headers only declare `extern`.
-  - [ ] remove the `C_MINI__LOG_THREADSAFE` forcing from `sptr/smart_pointer.h`; make thread-safe logging opt-in like other modules.
-  - [ ] verify sptr and tpm link together.
-- [ ] CC-2 `common_base/log.h` include guard
-  - `C_MINI__CB_LOG` is tested at line 1 but never defined; add the define so repeated includes are cheap/no-op.
-
 ### Testing
 - [ ] CC-3 better tests (global)
   - [ ] sptr: empty uniq into shared/owned; fbox `get(NULL)`; fbox `new` + `increment`; fbox decrement ownership/free; `into_*` source reuse / `auto_*` cleanup; self move/yield and empty yield; borrowed owned `is_uniq`; uniq `is_shared` vs `get_rc`; from_strong data/meta mismatch with NULL dtor; `make_owned_from_owned` `rc == 0`; transfer ownership refcount balance; dtor mutation with `rc != 1`; `make_owned` weak generic; MT refcount tests.
@@ -38,6 +29,25 @@ general todo for the project
   - `uniq` is not backed by a metadata box.
   - document the `owned` borrowed mode, `auto_*`, and the fbox helpers.
   - document the thread-safety guarantees.
+
+### COMPATIBALITY / c99
+- [ ] sptr
+    - [ ] strdup
+    - [ ] dprintf
+- [ ] lru_cache
+    - [ ] forward anonym def @ t_cm_tpm (header: l 210 vs l 134)
+    - [ ] usleep
+    - [ ] clockgettime
+    - [ ] timespec
+- [ ] tpm
+    - [ ] usleep
+    - [ ] clockgettime
+    - [ ] pthread_condattr_setclock
+    - [ ] timespec
+- [ ] rb
+    - [ ] ftruncate
+- [ ] tls
+    - [ ] ssize_t
 
 ## Documentation
 

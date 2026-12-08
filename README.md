@@ -34,10 +34,16 @@ make single_file MODULE=<module>   # amalgamate one module into single/da.h
 Targets are module-aware through `MODULE=<name>` (or a space-separated list of
 modules); when omitted they run over every module. Debug logging is enabled
 with `DEBUG_LVL=<level>`. `CM_THREADED=1` enables the threaded build for the
-selected modules (currently `rb`, adding the optional `C_MINI__RB_THREADED`
-mutex/condition-variable support), and `MT_MODULES=<modules>` (default `rb`)
-selects which modules get an extra `_mt` test binary; the threaded tests are
-merged into the normal coverage report.
+selected modules (`rb` and `sptr`, adding the optional
+`C_MINI__RB_THREADED` / `C_MINI__SPTR_THREADED` support), and
+`MT_MODULES=<modules>` (default `rb sptr`) selects which modules get an extra
+`_mt` test binary; the threaded tests are merged into the normal coverage
+report. Threaded builds define `C_MINI__MT`, which makes the shared logging path
+thread-safe. To plug an application mutex into the logging macros, define
+`C_MINI__CONSOLE_LOCK=<your mutex>` while building the libraries (or pass
+`CONSOLE_LOCK=<your mutex>` to `make`) and define that mutex yourself;
+otherwise a weak `console_lock` is provided, so several module libraries can be
+linked together without duplicate symbols.
 
 **Skills:** writing a non-trivial Makefile (metaprogramming the module build
 from a template, per-module object trees and dependency files), driving the

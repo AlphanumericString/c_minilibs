@@ -5,8 +5,6 @@
 #define C_MINI__TPM_INTERNAL
 #include "thread_pool_manager.h"
 
-pthread_mutex_t console_lock = PTHREAD_MUTEX_INITIALIZER;
-
 // batch_refill_from_mainqueue: move up to `max` jobs from the head of the main
 // queue into the worker's local cache (appended at `th->end`).
 // Caller holds `th->job_cache_lock` and `tpm->q_lock`.

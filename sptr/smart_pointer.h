@@ -8,8 +8,6 @@
 #	include <stdatomic.h>
 #endif
 
-#define C_MINI__LOG_THREADSAFE
-
 #include "common_base/fptr.h"
 #include "common_base/log.h"
 
@@ -27,13 +25,6 @@
  * macros are only provided for C11 and newer; use the typed functions directly
  * on older C versions.
 **/
-
-#ifdef C_MINI__SPTR_CONSOLE_LOCK // make_shared
-
-#	include <pthread.h>
-pthread_mutex_t console_lock;
-
-#endif
 
 #ifdef C_MINI__TESTS
 
