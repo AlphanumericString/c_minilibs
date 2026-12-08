@@ -299,14 +299,16 @@ static void test_sptr_make_owned_from_uniq_errors(void) {
 	t_cm_dtor dtor     = local_dtor;
 	t_cm_dtor not_dtor = other_dtor;
 
-	t_cm_uniq_ptr u0 = (t_cm_uniq_ptr){.data = data, .dtor = dtor};
-	t_cm_uniq_ptr u1 = (t_cm_uniq_ptr){.data = NULL, .dtor = dtor};
+	t_cm_uniq_ptr u0    = (t_cm_uniq_ptr){.data = data, .dtor = dtor};
+	t_cm_uniq_ptr u1    = (t_cm_uniq_ptr){.data = NULL, .dtor = dtor};
+	t_cm_uniq_ptr u_emp = (t_cm_uniq_ptr)C_MINI__SPTR_DEFAULT_VAL;
 
 	t_cm_owned_ptr res[] = {
 	    sptr_make_owned_from_uniq(NULL, NULL),
 	    sptr_make_owned_from_uniq(NULL, dtor),
 	    sptr_make_owned_from_uniq(&u0, not_dtor),
 	    sptr_make_owned_from_uniq(&u1, NULL),
+	    sptr_make_owned_from_uniq(&u_emp, NULL),
 	    (t_cm_owned_ptr){0},
 	};
 
@@ -314,10 +316,13 @@ static void test_sptr_make_owned_from_uniq_errors(void) {
 	assert(!res[1].data && !res[1].meta && !res[1].owner);
 	assert(!res[2].data && !res[2].meta && !res[2].owner);
 	assert(!res[3].data && !res[3].meta && !res[3].owner);
-	alloc_set_call_limit(0);
-	res[4] = sptr_make_owned_from_uniq(&u0, dtor);
-	alloc_set_call_limit(ALLOC_DFT_LIMIT);
 	assert(!res[4].data && !res[4].meta && !res[4].owner);
+	// an empty source stays empty
+	assert(!u_emp.data && !u_emp.dtor);
+	alloc_set_call_limit(0);
+	res[5] = sptr_make_owned_from_uniq(&u0, dtor);
+	alloc_set_call_limit(ALLOC_DFT_LIMIT);
+	assert(!res[5].data && !res[5].meta && !res[5].owner);
 }
 
 static void test_sptr_make_owned_from_uniq_ok(void) {

@@ -136,11 +136,30 @@ NO_COV void test_cm_fbox_new(void) {
 	assert(sptr_fb_get_count(res) == 1);
 	assert(sptri_wc_get(res) == 0);
 
-	// decrementing runs the dtor but leaves the storage to the caller
+	// a fresh box can be incremented right away, several times
 	g_fbox_dtor_calls = 0;
+	assert(sptr_fb_increment(res) == true);
+	assert(sptr_fb_increment(res) == true);
+	assert(sptr_fb_get_count(res) == 3);
+	assert(g_fbox_dtor_calls == 0);
+
+	// only the last decrement runs the dtor; storage stays caller-owned
+	assert(sptr_fb_decrement(res) == true);
+	assert(sptr_fb_get_count(res) == 2);
+	assert(res->data == data && res->dtor == fbox_dt);
+	assert(g_fbox_dtor_calls == 0);
+	assert(sptr_fb_decrement(res) == true);
+	assert(sptr_fb_get_count(res) == 1);
+	assert(res->data == data && res->dtor == fbox_dt);
+	assert(g_fbox_dtor_calls == 0);
 	assert(sptr_fb_decrement(res) == true);
 	assert(sptr_fb_get_count(res) == 0);
 	assert(!res->data && !res->dtor);
+	assert(g_fbox_dtor_calls == 1);
+
+	// decrementing an already-released box is a harmless failure
+	assert(sptr_fb_decrement(res) == false);
+	assert(sptr_fb_get_count(res) == 0);
 	assert(g_fbox_dtor_calls == 1);
 	free(res);
 }

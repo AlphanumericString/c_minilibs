@@ -6,9 +6,12 @@
 #include "sptr_tests.h"
 
 NO_COV void test_sptr_to_string_s(void) {
-	const t_cm_fbox b1 = (t_cm_fbox){(void *)0xDEAD, NULL, 1, 0};
-	const t_cm_fbox b2 = (t_cm_fbox){(void *)0xBEEF, (t_cm_dtor)0x42, 1, 0};
-	const t_cm_fbox b3 = (t_cm_fbox){(void *)0xFACE, NULL, 1, 1};
+	const t_cm_fbox b1 =
+	    (t_cm_fbox){.data = (void *)0xDEAD, .dtor = NULL, .rc = 1, .wc = 0};
+	const t_cm_fbox b2 = (t_cm_fbox){
+	    .data = (void *)0xBEEF, .dtor = (t_cm_dtor)0x42, .rc = 1, .wc = 0};
+	const t_cm_fbox b3 =
+	    (t_cm_fbox){.data = (void *)0xFACE, .dtor = NULL, .rc = 1, .wc = 1};
 	const t_cm_strong_ptr s[] = {
 	    (const t_cm_strong_ptr){b1.data, (t_cm_fbox *)&b1},
 	    (const t_cm_strong_ptr){b2.data, (t_cm_fbox *)&b2},
@@ -40,9 +43,12 @@ NO_COV void test_sptr_to_string_s(void) {
 	alloc_set_call_limit(ALLOC_DFT_LIMIT);
 }
 NO_COV void test_sptr_to_string_w(void) {
-	const t_cm_fbox f1 = (t_cm_fbox){(void *)0xDEAD, NULL, 1, 1};
-	const t_cm_fbox f2 = (t_cm_fbox){(void *)0xBEEF, (t_cm_dtor)0x42, 1, 2};
-	const t_cm_fbox f3 = (t_cm_fbox){NULL, NULL, 0, 1};
+	const t_cm_fbox f1 =
+	    (t_cm_fbox){.data = (void *)0xDEAD, .dtor = NULL, .rc = 1, .wc = 1};
+	const t_cm_fbox f2 = (t_cm_fbox){
+	    .data = (void *)0xBEEF, .dtor = (t_cm_dtor)0x42, .rc = 1, .wc = 2};
+	const t_cm_fbox f3 =
+	    (t_cm_fbox){.data = NULL, .dtor = NULL, .rc = 0, .wc = 1};
 
 	const t_cm_weak_ptr w[] = {(const t_cm_weak_ptr){(t_cm_fbox *)&f1},
 	                           (const t_cm_weak_ptr){(t_cm_fbox *)&f2},
@@ -74,8 +80,9 @@ NO_COV void test_sptr_to_string_w(void) {
 	alloc_set_call_limit(ALLOC_DFT_LIMIT);
 }
 NO_COV void test_sptr_to_string_o(void) {
-	t_cm_fbox            f1  = {(void *)0xDEAD, NULL, 1, 0};
-	t_cm_fbox            f2  = {(void *)0xBEEF, (t_cm_dtor)0x42, 1, 1};
+	t_cm_fbox f1 = {.data = (void *)0xDEAD, .dtor = NULL, .rc = 1, .wc = 0};
+	t_cm_fbox f2 = {
+	    .data = (void *)0xBEEF, .dtor = (t_cm_dtor)0x42, .rc = 1, .wc = 1};
 	const t_cm_owned_ptr o[] = {
 	    (t_cm_owned_ptr){.owner = true,  .meta = &f1,  .data = f1.data},
 	    (t_cm_owned_ptr){.owner = true,  .meta = &f2,  .data = f2.data},
@@ -132,7 +139,8 @@ NO_COV void test_sptr_to_string_u(void) {
 // set dtor at 0x42 for test instead of using real func (eg:free) as free is
 // loaded at random mem space.
 NO_COV void test_sptr_dumps(void) {
-	const t_cm_fbox b1 = (t_cm_fbox){(void *)0xDEAD, (t_cm_dtor)NULL, 1, 0};
+	const t_cm_fbox b1 = (t_cm_fbox){
+	    .data = (void *)0xDEAD, .dtor = (t_cm_dtor)NULL, .rc = 1, .wc = 0};
 	const t_cm_strong_ptr s =
 	    (const t_cm_strong_ptr){b1.data, (t_cm_fbox *)&b1};
 	const char *s_str =
@@ -181,8 +189,9 @@ NO_COV void test_sptr_dumps(void) {
 }
 
 NO_COV void test_sptr_dumpw(void) {
-	const t_cm_fbox     f1 = (t_cm_fbox){(void *)0xDEAD, NULL, 1, 1};
-	const t_cm_weak_ptr w  = (const t_cm_weak_ptr){(t_cm_fbox *)&f1};
+	const t_cm_fbox f1 =
+	    (t_cm_fbox){.data = (void *)0xDEAD, .dtor = NULL, .rc = 1, .wc = 1};
+	const t_cm_weak_ptr w = (const t_cm_weak_ptr){(t_cm_fbox *)&f1};
 	const char         *w_str =
 	    "SPTR WEAK { data 0xdead, count 1 (weak:1), dtor (nil)}\n";
 	const char *null_str = "SPTR WEAK (nil)\n";
@@ -229,7 +238,7 @@ NO_COV void test_sptr_dumpw(void) {
 }
 
 NO_COV void test_sptr_dumpo(void) {
-	t_cm_fbox            f1 = {(void *)0xDEAD, NULL, 1, 0};
+	t_cm_fbox f1 = {.data = (void *)0xDEAD, .dtor = NULL, .rc = 1, .wc = 0};
 	const t_cm_owned_ptr o =
 	    (t_cm_owned_ptr){.owner = true, .meta = &f1, .data = f1.data};
 	const char *o_str =
