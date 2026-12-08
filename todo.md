@@ -25,10 +25,10 @@ general todo for the project
   - [ ] sptr: empty uniq into shared/owned; fbox `get(NULL)`; fbox `new` + `increment`; fbox decrement ownership/free; `into_*` source reuse / `auto_*` cleanup; self move/yield and empty yield; borrowed owned `is_uniq`; uniq `is_shared` vs `get_rc`; from_strong data/meta mismatch with NULL dtor; `make_owned_from_owned` `rc == 0`; transfer ownership refcount balance; dtor mutation with `rc != 1`; `make_owned` weak generic; MT refcount tests.
 
 ### README / docs
-- [ ] CC-4 README `sptr` section
-  - `uniq` is not backed by a metadata box.
-  - document the `owned` borrowed mode, `auto_*`, and the fbox helpers.
-  - document the thread-safety guarantees.
+- [x] CC-4 README `sptr` section
+  - [x] `uniq` is not backed by a metadata box.
+  - [x] document the `owned` borrowed mode, `auto_*`, and the fbox helpers.
+  - [x] document the thread-safety guarantees.
 
 ### COMPATIBALITY / c99
 - [ ] sptr
