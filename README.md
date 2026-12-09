@@ -26,6 +26,7 @@ make                 # compile every module into its own lib<module>.a
 make tests           # build every module's test binaries
 make tests_run       # build and run tests under valgrind
 make coverage        # llvm-cov HTML report in coverage/
+make coverage_check  # fail if coverage is below COVERAGE_MIN (default 95%)
 make static_analysis # cppcheck over every module
 make documentation   # doxygen HTML in documentation/
 make single_file MODULE=<module>   # amalgamate one module into single/da.h
@@ -55,6 +56,12 @@ selectable through macros rather than edits.
 ## Coverage
 
 ![ coverage of the modules ](./coverage.png)
+
+`make coverage_check` enforces a 95% minimum on overall line coverage, per-file
+line coverage, branch coverage and section (region) coverage. The gate runs in
+CI and can be tuned with `COVERAGE_MIN=<percent>`, or per metric through
+`COVERAGE_MIN_LINES`, `COVERAGE_MIN_FILES`, `COVERAGE_MIN_BRANCHES` and
+`COVERAGE_MIN_SECTIONS`.
 
 ## Modules presentation
 

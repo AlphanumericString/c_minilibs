@@ -156,6 +156,13 @@ VGFLAGS		?= $(filter-out -DC_MINI__DEBUG_LEVEL=%, \
 				-g3 -DC_MINI__TESTS -DC_MINI__DEBUG_LEVEL=$(MAX_DEBUG_LEVEL)
 ## per-test valgrind timeout, prevents a stuck threaded test from hanging CI
 VTIMEOUT	?= 10m
+## minimum coverage enforced by `make coverage_check`; `COVERAGE_MIN` applies
+## to every gate, each metric can also be overridden individually.
+COVERAGE_MIN		?= 95
+COVERAGE_MIN_LINES		?= $(COVERAGE_MIN)
+COVERAGE_MIN_FILES		?= $(COVERAGE_MIN)
+COVERAGE_MIN_BRANCHES	?= $(COVERAGE_MIN)
+COVERAGE_MIN_SECTIONS	?= $(COVERAGE_MIN)
 # Tools flags
 CHECK_FLAGS	?= --enable=all --std=$(CHECK_STD) --language=c --inline-suppr \
 				-I. --suppress=missingIncludeSystem --suppress=unusedFunction \
@@ -326,6 +333,16 @@ $(COV_DIR)/index.html: $(PRD_TARGET)
 		$(addprefix -object=, $(TST_PROGS))
 #		--line-coverage-lt=90 --region-coverage-lt=90
 
+# coverage gate (the script owns the ignore filters, keep them in sync with the
+# HTML rule above)
+coverage_check: $(PRD_TARGET)
+	@COV_MIN_LINES=$(COVERAGE_MIN_LINES)					\
+	 COV_MIN_FILES=$(COVERAGE_MIN_FILES)					\
+	 COV_MIN_BRANCHES=$(COVERAGE_MIN_BRANCHES)				\
+	 COV_MIN_SECTIONS=$(COVERAGE_MIN_SECTIONS)				\
+	 sh scripts/coverage_check.sh "$(COV)" "$<"				\
+		$(addprefix -object=,$(TST_PROGS))
+
 # documentation
 $(DOC_DIR)/html/index.html: Doxyfile
 	@DOXYGEN_INPUT="$(MODULES)" $(DOXYGEN) $^ 1> /dev/null &&	\
@@ -351,6 +368,7 @@ $(DOC_DIR)/html/index.html: Doxyfile
 # doxygen_check: fail on doxygen warnings/errors (defaults to every module, module aware via MODULE=<name>, file aware via FILES=<name>)
 # single_file: amalgamate selected modules into single stb style headers (defaults to every module)
 # coverage: run coverage pass using llvm tooling (debug via DEBUG_LVL=<value>)
+# coverage_check: fail when coverage drops below COVERAGE_MIN (default 95%) for lines, files, branches and sections
 # documentation: run documentation generation using doxygen
 # examples: compile examples for selected modules (defaults to every module)
 # fclean: rm output dirs and final targets created by makefile
@@ -446,4 +464,4 @@ help:
 			desc=$${desc# } ; \
 			$(PRINT) "$(INFO_IMPORTANT)%s$(DEFAULT): %s$(TXT_RESET)\n" "$$entry" "$$desc" ; \
 		done
-.PHONY: all re clean fclean module test_module tests tests_run valgrind static_analysis norm_check doxygen_check single_file remove_module help examples coverage documentation $(addprefix analyze_,$(MODULES))
+.PHONY: all re clean fclean module test_module tests tests_run valgrind static_analysis norm_check doxygen_check single_file remove_module help examples coverage coverage_check documentation $(addprefix analyze_,$(MODULES))
