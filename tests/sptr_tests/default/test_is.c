@@ -71,21 +71,33 @@ NO_COV void test_sptr_is_uniqo(void) {
 	    (t_cm_fbox){.data = data, .dtor = dtor, .rc = 0, .wc = 0};
 	t_cm_fbox b2_rc2 =
 	    (t_cm_fbox){.data = data, .dtor = dtor, .rc = 2, .wc = 0};
+	t_cm_fbox b3_borrow =
+	    (t_cm_fbox){.data = data, .dtor = dtor, .rc = 1, .wc = 1};
+	t_cm_fbox b4_borrow_many =
+	    (t_cm_fbox){.data = data, .dtor = dtor, .rc = 2, .wc = 1};
 
 	t_cm_owned_ptr o0_rc1       = (t_cm_owned_ptr){b0_rc1.data, &b0_rc1, true};
 	t_cm_owned_ptr o1_rc0       = (t_cm_owned_ptr){b1_rc0.data, &b1_rc0, true};
 	t_cm_owned_ptr o2_rc2       = (t_cm_owned_ptr){b2_rc2.data, &b2_rc2, true};
 	t_cm_owned_ptr o3_meta_null = (t_cm_owned_ptr){data, NULL, true};
+	t_cm_owned_ptr o4_borrow =
+	    (t_cm_owned_ptr){b3_borrow.data, &b3_borrow, false};
+	t_cm_owned_ptr o5_borrow_many =
+	    (t_cm_owned_ptr){b4_borrow_many.data, &b4_borrow_many, false};
 
-	bool res[] = {sptr_is_uniqo(&o0_rc1), sptr_is_uniqo(&o1_rc0),
-	              sptr_is_uniqo(&o2_rc2), sptr_is_uniqo(&o3_meta_null),
+	bool res[] = {sptr_is_uniqo(&o0_rc1),    sptr_is_uniqo(&o1_rc0),
+	              sptr_is_uniqo(&o2_rc2),    sptr_is_uniqo(&o3_meta_null),
+	              sptr_is_uniqo(&o4_borrow), sptr_is_uniqo(&o5_borrow_many),
 	              sptr_is_uniqo(NULL)};
 
 	assert(res[0] == true);
 	assert(!res[1]);
 	assert(!res[2]);
 	assert(!res[3]);
-	assert(!res[4]);
+	// borrowed owned handles are judged on rc only: rc == 1 reports unique
+	assert(res[4] == true);
+	assert(!res[5]);
+	assert(!res[6]);
 }
 
 NO_COV void test_sptr_is_uniqu(void) {
@@ -207,6 +219,14 @@ NO_COV void test_sptr_is_sharedu(void) {
 	assert(!res[0]);
 	assert(!res[1]);
 	assert(!res[2]);
+
+	// a live uniq synthesises rc == 1 but is never "shared"
+	assert(sptr_get_rc(&u0_ok) == 1);
+	assert(sptr_is_uniq(&u0_ok) == true);
+	assert(sptr_is_shared(&u0_ok) == false);
+	assert(sptr_get_rc(&u1_data_null) == 0);
+	assert(sptr_is_uniq(&u1_data_null) == false);
+	assert(sptr_is_shared(&u1_data_null) == false);
 }
 
 // is_sole_box_owner

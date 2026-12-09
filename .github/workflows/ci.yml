@@ -178,10 +178,14 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang valgrind
+          sudo apt-get install -y clang llvm valgrind
 
       - name: Build changed modules
         run: make module MODULE="$MODULES" -j
+
+      - name: Coverage gate
+        timeout-minutes: 20
+        run: make coverage_check -j
 
       - name: Run tests under valgrind
         timeout-minutes: 20

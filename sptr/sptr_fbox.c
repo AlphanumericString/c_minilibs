@@ -22,7 +22,9 @@ size_t sptr_fb_get_count(const t_cm_fbox *f) {
 **/
 bool sptr_fb_increment(t_cm_fbox *f) {
 	if (!f) return (false);
-	return (sptri_rc_try_inc(f));
+	if (!sptri_rc_try_inc(f)) return (false);
+	SPTRI_REFS_INC(f);
+	return (true);
 }
 /**
  * \brief decrement the strong reference count (rc) of an fbox and run its
@@ -45,6 +47,7 @@ bool sptr_fb_decrement(t_cm_fbox *f) {
 		f->data = NULL;
 		f->dtor = NULL;
 	}
+	SPTRI_REFS_DEC(f);
 	return (true);
 }
 /**
@@ -75,6 +78,7 @@ t_cm_fbox *sptr_fb_init(t_cm_fbox *f, void *d, t_cm_dtor dt) {
 	f->dtor = dt;
 	f->rc   = 1;
 	f->wc   = 0;
+	SPTRI_REFS_INIT(f, 1);
 	return (f);
 }
 /**

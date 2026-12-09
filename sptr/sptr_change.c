@@ -52,11 +52,15 @@ t_cm_weak_ptr sptr_into_weak(t_cm_strong_ptr *sptr) {
 		return ((t_cm_weak_ptr)C_MINI__SPTR_DEFAULT_VAL);
 	}
 	ret = (t_cm_weak_ptr){sptr->meta};
+	// take the weak reference before dropping the strong one: the box refcount
+	// (rc + wc) stays unchanged, but the new weak handle must be counted before
+	// a concurrent last-weak release can free the box
+	sptri_wc_inc(sptr->meta);
 	if (sptri_rc_dec(sptr->meta)) {
 		if (sptr->meta->dtor) sptr->meta->dtor(sptr->meta->data);
 		sptr->meta->data = NULL;
+		sptr->meta->dtor = NULL;
 	}
-	sptri_wc_inc(sptr->meta);
 	*sptr = (t_cm_strong_ptr)C_MINI__SPTR_DEFAULT_VAL;
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__SPTR_LOG_SUCCESS)
 	return (ret);

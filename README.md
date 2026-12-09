@@ -26,6 +26,7 @@ make                 # compile every module into its own lib<module>.a
 make tests           # build every module's test binaries
 make tests_run       # build and run tests under valgrind
 make coverage        # llvm-cov HTML report in coverage/
+make coverage_check  # fail if coverage is below COVERAGE_MIN (default 95%)
 make static_analysis # cppcheck over every module
 make documentation   # doxygen HTML in documentation/
 make single_file MODULE=<module>   # amalgamate one module into single/da.h
@@ -34,10 +35,16 @@ make single_file MODULE=<module>   # amalgamate one module into single/da.h
 Targets are module-aware through `MODULE=<name>` (or a space-separated list of
 modules); when omitted they run over every module. Debug logging is enabled
 with `DEBUG_LVL=<level>`. `CM_THREADED=1` enables the threaded build for the
-selected modules (currently `rb`, adding the optional `C_MINI__RB_THREADED`
-mutex/condition-variable support), and `MT_MODULES=<modules>` (default `rb`)
-selects which modules get an extra `_mt` test binary; the threaded tests are
-merged into the normal coverage report.
+selected modules (`rb` and `sptr`, adding the optional
+`C_MINI__RB_THREADED` / `C_MINI__SPTR_THREADED` support), and
+`MT_MODULES=<modules>` (default `rb sptr`) selects which modules get an extra
+`_mt` test binary; the threaded tests are merged into the normal coverage
+report. Threaded builds define `C_MINI__MT`, which makes the shared logging path
+thread-safe. To plug an application mutex into the logging macros, define
+`C_MINI__CONSOLE_LOCK=<your mutex>` while building the libraries (or pass
+`CONSOLE_LOCK=<your mutex>` to `make`) and define that mutex yourself;
+otherwise a weak `console_lock` is provided, so several module libraries can be
+linked together without duplicate symbols.
 
 **Skills:** writing a non-trivial Makefile (metaprogramming the module build
 from a template, per-module object trees and dependency files), driving the
@@ -49,6 +56,12 @@ selectable through macros rather than edits.
 ## Coverage
 
 ![ coverage of the modules ](./coverage.png)
+
+`make coverage_check` enforces a 95% minimum on overall line coverage, per-file
+line coverage, branch coverage and section (region) coverage. The gate runs in
+CI and can be tuned with `COVERAGE_MIN=<percent>`, or per metric through
+`COVERAGE_MIN_LINES`, `COVERAGE_MIN_FILES`, `COVERAGE_MIN_BRANCHES` and
+`COVERAGE_MIN_SECTIONS`.
 
 ## Modules presentation
 
@@ -218,14 +231,53 @@ shrink O(n) (single copy + possible remap). The threaded build serializes
 operations under the buffer mutex; blocking wait time is excluded.
 
 ### `sptr` — Smart Pointers
-Reference-counted pointer types in the spirit of C++ (`uniq`, `owned`,
-`strong`, `weak`) backed by a shared metadata "box", with atomic refcounts,
-weak counts and destructor ownership; a `_Generic` macro layer gives type-safe
-creation/conversion between the categories. **Skill:** reference counting,
-ownership models, atomic refcount semantics and thread-safety, and building
-type-generic APIs with `_Generic`.
-**Complexity:** creation/deref/copy/drop O(1); refcount changes are atomic RMW
-O(1).
+Reference-counted smart pointers in the spirit of C++ (`uniq`, `owned`,
+`strong`, `weak`) with a `_Generic` dispatch layer (C11) for type-safe
+construction, conversion and access.
+
+- `strong` is the `shared_ptr` analogue: a `{data, meta}` handle whose
+  heap-allocated metadata box (`t_cm_fbox`) stores the strong (`rc`) and weak
+  (`wc`) counts, the destructor and the canonical data pointer.
+- `weak` observes a box without keeping the data alive; promotion through
+  `sptr_into_strong` / `sptr_make_shared_from_weak` tries to increment `rc`
+  with a CAS loop and refuses to resurrect an object whose data is gone.
+- `uniq` is the `unique_ptr` analogue and — unlike the others — has **no
+  metadata box and no reference count**: it is just `{data, dtor}`. It is
+  move-only (`sptr_copyu`, `sptr_make_uniq_from_uniq`, `sptr_uniq_yield`,
+  `sptr_uniq_swap`), synthesises a strong count of 1 from `data != NULL`, and
+  is never considered shared (`sptr_is_sharedu` is always false).
+- `owned` is a `strong` handle plus an `owner` flag, with a borrowed mode:
+  `sptr_copyo` / `sptr_make_owned_from_owned` return an `owner == false`
+  handle that increments the weak count (it keeps the box alive, not the
+  data). `sptr_transfer_ownership` promotes one borrowed handle to owner and
+  demotes the previous owner (same box only); `sptr_move_ownership` moves the
+  whole handle and deletes a non-empty destination first. Deleting a borrowed
+  handle only drops its weak reference, and `sptr_is_uniqo` ignores the
+  `owner` flag.
+
+`make_*` builds a handle from a source and transfers/zeroes the source when it
+owns the data strongly; `into_*` converts in place and zeroes the source.
+`auto_strong` / `auto_weak` / `auto_owned` / `auto_uniq` are
+`__attribute__((cleanup))` declarations for scope-bound cleanup: initialize
+them with `C_MINI__SPTR_DEFAULT_VAL` (`{0}`) — deleting an empty handle is a
+no-op. The metadata box is also usable directly through `sptr_fb_init`
+(initialise a caller-owned box at `rc = 1`), `sptr_fb_new` (allocate one),
+`sptr_fb_increment` / `sptr_fb_decrement` (drive the strong count; the latter
+runs the destructor at zero but never frees the box storage, which belongs to
+the caller) and `sptr_fb_get_count` / `sptr_fb_get_cm_data`.
+
+The default build is single-threaded with plain `size_t` counts. Defining
+`C_MINI__SPTR_THREADED` (link `-pthread`) switches them to `atomic_size_t`:
+separate handles sharing a box may then be copied, promoted and dropped
+concurrently, the final release runs the destructor exactly once, and a weak
+handle cannot revive destroyed data. Handle structs and the box payload
+(`data`/`dtor`) stay non-atomic, so operations on the *same* handle remain
+unsafe; `uniq` stays single-threaded because it has no refcount to protect. The
+macro must be defined consistently by the library and every consumer.
+**Skill:** reference counting, ownership models, atomic refcount semantics and
+thread-safety, and building type-generic APIs with `_Generic`.
+**Complexity:** creation/deref/ownership checks O(1); copy/drop O(1) atomic
+RMW; `uniq` moves are plain struct copies.
 
 ### `tls` — Thread Local Storage
 Three approaches to the same problem: `ctls` (type-safe storage of base C

@@ -17,7 +17,6 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define C_MINI__LOG_THREADSAFE
 #include "common_base/fptr.h"
 #include "common_base/log.h"
 

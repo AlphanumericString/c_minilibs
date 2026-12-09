@@ -121,8 +121,15 @@ void test_sptr_move_o(void);
 void test_sptr_yield(void);
 void test_sptr_swap(void);
 
+// [auto]
+void test_sptr_auto_cleanup(void);
+
 #ifdef C_MINI__SPTR_THREADED
 // [mt]
 void test_sptr_threaded_refcount(void);
 void test_sptr_threaded_weak(void);
+void test_sptr_threaded_last_release(void);
+void test_sptr_threaded_release_race(void);
+void test_sptr_threaded_into_weak(void);
+void test_sptr_threaded_fbox(void);
 #endif

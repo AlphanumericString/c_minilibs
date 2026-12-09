@@ -49,6 +49,23 @@ size_t sptri_wc_get(const t_cm_fbox *b) {
 	return (atomic_load_explicit(&b->wc, memory_order_seq_cst));
 }
 
+void sptri_refs_inc(t_cm_fbox *b) {
+	atomic_fetch_add_explicit(&b->refs, 1, memory_order_acq_rel);
+}
+bool sptri_refs_dec(t_cm_fbox *b) {
+	size_t old;
+
+	old = atomic_fetch_sub_explicit(&b->refs, 1, memory_order_acq_rel);
+	if (old == 1) {
+		atomic_thread_fence(memory_order_acquire);
+		return (true);
+	}
+	return (false);
+}
+size_t sptri_refs_get(const t_cm_fbox *b) {
+	return (atomic_load_explicit(&b->refs, memory_order_seq_cst));
+}
+
 #else
 
 void sptri_rc_inc(t_cm_fbox *b) {

@@ -16,6 +16,8 @@ override MODULES		:= da dsu hp ill lru_cache rb sptr tls tpm
 ## per-module define used by the multi-threaded test build
 override MT_DEFS_rb		:= -DC_MINI__RB_THREADED
 override MT_DEFS_sptr	:= -DC_MINI__SPTR_THREADED
+## global define for threaded builds (selects the thread-safe log path)
+override MT_FLAGS		:= -DC_MINI__MT
 
 ## TOOLS
 override CC				:= clang
@@ -55,6 +57,8 @@ override VFLAGS		:= \
 		--leak-check=full --show-leak-kinds=all --track-fds=yes \
 		--trace-children=yes --track-origins=yes --read-var-info=yes \
 		--show-reachable=yes --undef-value-errors=yes
+
+override MAX_DEBUG_LEVEL	:=	99
 
 ## TEXT
 ### FG COLORS
@@ -109,17 +113,28 @@ MT_MODULES	?= rb sptr
 ## enable the selected modules' threaded build defines
 CM_THREADED	?= 0
 
+## optional mutex name used by the thread-safe log path. leave empty to use the
+## weak `console_lock` provided by common_base/log.h; when set, the application
+## must also define that pthread_mutex_t.
+CONSOLE_LOCK	?=
+
 # Compilation flags
 DEBUG_LVL	?= 0
 STD			?= gnu17
 CHECK_STD	?= c17
 CFLAGS		:= -Wall -Wextra -MMD -MP --std=$(STD) -Werror
+DVALUES		:= C_MINI__LOG_COLOR=1
+ifneq ($(strip $(CONSOLE_LOCK)),)
+	DVALUES += C_MINI__CONSOLE_LOCK=$(CONSOLE_LOCK)
+endif
 
 ifeq ($(DEBUG_LVL), 0)
 	CFLAGS += -DC_MINI__DEBUG_LEVEL=0 -O2
 else
 	CFLAGS += -g3 -DC_MINI__TESTS -DC_MINI__DEBUG_LEVEL=$(DEBUG_LVL)
 endif
+
+CFLAGS += $(addprefix -D,$(DVALUES))
 
 # tests deliberately hand uninitialized payloads to the *_init() wrappers, so
 # silence clang's const-pointer false positive for this build only.
@@ -135,12 +150,19 @@ DA_AUTO_SHRINK	?= 0
 ifeq ($(DA_AUTO_SHRINK), 1)
 	TFLAGS += -DC_MINI__DA_AUTO_SHRINK
 endif
-VGFLAGS		?= $(filter-out -fprofile-instr-generate -ftest-coverage \
-				-fcoverage-mapping -fprofile-update=atomic \
-				-DC_MINI__DEBUG_LEVEL=0,$(TFLAGS)) \
-				-g3 -DC_MINI__TESTS -DC_MINI__DEBUG_LEVEL=99
+VGFLAGS		?= $(filter-out -DC_MINI__DEBUG_LEVEL=%, \
+					$(filter-out -fprofile-instr-generate -ftest-coverage \
+					-fcoverage-mapping -fprofile-update=atomic,$(TFLAGS))) \
+				-g3 -DC_MINI__TESTS -DC_MINI__DEBUG_LEVEL=$(MAX_DEBUG_LEVEL)
 ## per-test valgrind timeout, prevents a stuck threaded test from hanging CI
 VTIMEOUT	?= 10m
+## minimum coverage enforced by `make coverage_check`; `COVERAGE_MIN` applies
+## to every gate, each metric can also be overridden individually.
+COVERAGE_MIN		?= 95
+COVERAGE_MIN_LINES		?= $(COVERAGE_MIN)
+COVERAGE_MIN_FILES		?= $(COVERAGE_MIN)
+COVERAGE_MIN_BRANCHES	?= $(COVERAGE_MIN)
+COVERAGE_MIN_SECTIONS	?= $(COVERAGE_MIN)
 # Tools flags
 CHECK_FLAGS	?= --enable=all --std=$(CHECK_STD) --language=c --inline-suppr \
 				-I. --suppress=missingIncludeSystem --suppress=unusedFunction \
@@ -162,7 +184,9 @@ override MT_TARGETS			:= $(filter $(MT_MODULES),$(TARGET_MODULES))
 override MT_TARGET_TESTS	:= $(addprefix test_,$(addsuffix _mt.out,$(MT_TARGETS)))
 override MT_TARGET_VG_TESTS	:= $(addprefix test_,$(addsuffix _mt.vg.out,$(MT_TARGETS)))
 override MT_PRD_FILES		:= $(patsubst %.out,./$(BUILD_DIR)/%.profraw,$(MT_TARGET_TESTS))
-override CM_THREADED_DEFS	:= $(if $(filter 1,$(CM_THREADED)),$(foreach m,$(TARGET_MODULES),$(MT_DEFS_$(m))),)
+override CM_THREADED_DEFS	:=\
+	$(if $(filter 1,$(CM_THREADED)),$(foreach m,$(TARGET_MODULES),$(MT_DEFS_$(m))),) \
+	$(MT_FLAGS)
 
 ifeq ($(CM_THREADED),1)
 	CFLAGS += -pthread $(CM_THREADED_DEFS)
@@ -258,8 +282,8 @@ test_$1.vg.out: $$($1_TOBJSRCVG) $$($1_TOBJVG)
 # multi-threaded variant (only for modules listed in MT_MODULES with mt tests)
 ifneq ($$(filter $1,$$(MT_MODULES)),)
 ifneq ($$($1_MTSRC),)
-$1_MTFLAGS	:=$$(TFLAGS) $$(MT_DEFS_$1) -pthread -I$(TST_DIR)/$1_tests
-$1_MTVGFLAGS:=$$(VGFLAGS) $$(MT_DEFS_$1) -pthread -I$(TST_DIR)/$1_tests
+$1_MTFLAGS	:=$$(TFLAGS) $$(MT_FLAGS) $$(MT_DEFS_$1) -pthread -I$(TST_DIR)/$1_tests
+$1_MTVGFLAGS:=$$(VGFLAGS) $$(MT_FLAGS) $$(MT_DEFS_$1) -pthread -I$(TST_DIR)/$1_tests
 $1_MTOBJ	:=$$(patsubst %.c, %.o, $$(addprefix $(BUILD_DIR)/mt/,$$($1_TSRC) $$($1_MTSRC)))
 $1_MTOBJSRC	:=$$(patsubst %.c, %.o, $$(addprefix $(BUILD_DIR)/mt/,$$($1_SRC)))
 $1_MTOBJVG	:=$$(patsubst %.c, %.o, $$(addprefix $(BUILD_DIR)/vg/mt/,$$($1_TSRC) $$($1_MTSRC)))
@@ -309,6 +333,16 @@ $(COV_DIR)/index.html: $(PRD_TARGET)
 		$(addprefix -object=, $(TST_PROGS))
 #		--line-coverage-lt=90 --region-coverage-lt=90
 
+# coverage gate (the script owns the ignore filters, keep them in sync with the
+# HTML rule above)
+coverage_check: $(PRD_TARGET)
+	@COV_MIN_LINES=$(COVERAGE_MIN_LINES)					\
+	 COV_MIN_FILES=$(COVERAGE_MIN_FILES)					\
+	 COV_MIN_BRANCHES=$(COVERAGE_MIN_BRANCHES)				\
+	 COV_MIN_SECTIONS=$(COVERAGE_MIN_SECTIONS)				\
+	 sh scripts/coverage_check.sh "$(COV)" "$<"				\
+		$(addprefix -object=,$(TST_PROGS))
+
 # documentation
 $(DOC_DIR)/html/index.html: Doxyfile
 	@DOXYGEN_INPUT="$(MODULES)" $(DOXYGEN) $^ 1> /dev/null &&	\
@@ -324,7 +358,7 @@ $(DOC_DIR)/html/index.html: Doxyfile
 # RULES DOCUMENTATION
 #
 # all: compiles every module into it's own lib named lib<module_name>.a (debug via DEBUG_LVL=<value>)
-# tests: compiles every module's tests (debug via DEBUG_LVL=<value>)
+# tests: compiles every every version of every module's tests (debug via DEBUG_LVL=<value>)
 # module: compiles selected module's lib (defaults to every module via MODULE=<name>)
 # test_module: compiles selected module's tests, including MT variants for MT_MODULES (defaults to every module via MODULE=<name>)
 # tests_run: build and run selected modules' tests under valgrind, including MT variants (defaults to every module)
@@ -334,6 +368,7 @@ $(DOC_DIR)/html/index.html: Doxyfile
 # doxygen_check: fail on doxygen warnings/errors (defaults to every module, module aware via MODULE=<name>, file aware via FILES=<name>)
 # single_file: amalgamate selected modules into single stb style headers (defaults to every module)
 # coverage: run coverage pass using llvm tooling (debug via DEBUG_LVL=<value>)
+# coverage_check: fail when coverage drops below COVERAGE_MIN (default 95%) for lines, files, branches and sections
 # documentation: run documentation generation using doxygen
 # examples: compile examples for selected modules (defaults to every module)
 # fclean: rm output dirs and final targets created by makefile
@@ -343,7 +378,7 @@ $(DOC_DIR)/html/index.html: Doxyfile
 # help: print this help message
 
 all:$(LIB_FILES)
-tests:$(LIB_FILES)
+tests:$(LIB_FILES) $(LIB_FILES) $(TST_PROGS) $(VG_PROGS)
 module: $(TARGET_LIBS)
 test_module: $(TARGET_TESTS) $(MT_TARGET_TESTS)
 tests_run: $(TARGET_VG_TESTS) $(MT_TARGET_VG_TESTS)
@@ -398,7 +433,7 @@ examples: $(TARGET_LIBS)
 	@for m in $(TARGET_MODULES) ; do \
 		for e in $$(find examples/$$m/*.c) ; do \
 			$(CC) -Wall -Wextra -I. -pthread \
-				$(CM_THREADED_DEFS) $$e \
+				$(addprefix -D,$(DVALUES)) $(CM_THREADED_DEFS) $$e \
 				-o $(BUILD_DIR)/"$${m}_$$(basename $$e).example.out" \
 				-L. -l:lib$$m.a ; \
 			$(PRINT) "$(SUCCESS)made$(DEFAULT): $(BUILD_DIR)/%s.example.out$(TXT_RESET)\n" "$${m}_$$(basename $$e)" ; \
@@ -429,4 +464,4 @@ help:
 			desc=$${desc# } ; \
 			$(PRINT) "$(INFO_IMPORTANT)%s$(DEFAULT): %s$(TXT_RESET)\n" "$$entry" "$$desc" ; \
 		done
-.PHONY: all re clean fclean module test_module tests tests_run valgrind static_analysis norm_check doxygen_check single_file remove_module help examples coverage documentation $(addprefix analyze_,$(MODULES))
+.PHONY: all re clean fclean module test_module tests tests_run valgrind static_analysis norm_check doxygen_check single_file remove_module help examples coverage coverage_check documentation $(addprefix analyze_,$(MODULES))

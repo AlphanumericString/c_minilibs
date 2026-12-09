@@ -2,7 +2,6 @@
 #include <stdlib.h>
 
 #define C_MINI__SPTR_INTERNAL
-#define C_MINI__SPTR_CONSOLE_LOCK // make_shared
 #include "sptr/smart_pointer.h"
 
 // *------*
@@ -30,6 +29,7 @@ t_cm_strong_ptr sptr_make_shared_from_raw(void *raw_ptr, t_cm_dtor d) {
 		return ((t_cm_strong_ptr)C_MINI__SPTR_DEFAULT_VAL);
 	}
 	*complete_box = (t_cm_fbox){.data = raw_ptr, .dtor = d, .rc = 1, .wc = 0};
+	SPTRI_REFS_INIT(complete_box, 1);
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__SPTR_LOG_SUCCESS)
 	return ((t_cm_strong_ptr){.data = raw_ptr, .meta = complete_box});
 }
@@ -68,6 +68,7 @@ t_cm_strong_ptr sptr_make_shared_from_weak(t_cm_weak_ptr *weak_ptr,
 		CM_LOG(C_MINI__LEVEL_WARN, C_MINI__SPTR_LOG_ILLDATA)
 		return ((t_cm_strong_ptr)C_MINI__SPTR_DEFAULT_VAL);
 	}
+	SPTRI_REFS_INC(weak_ptr->meta);
 	ret =
 	    (t_cm_strong_ptr){.meta = weak_ptr->meta, .data = weak_ptr->meta->data};
 	if (d) ret.meta->dtor = d;
@@ -107,6 +108,7 @@ t_cm_strong_ptr sptr_make_shared_from_strong(t_cm_strong_ptr *strong_ptr,
 		return ((t_cm_strong_ptr)C_MINI__SPTR_DEFAULT_VAL);
 	}
 	sptri_rc_inc(ret.meta);
+	SPTRI_REFS_INC(ret.meta);
 	if (d) ret.meta->dtor = d;
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__SPTR_LOG_SUCCESS)
 	return (ret);
@@ -175,6 +177,7 @@ t_cm_strong_ptr sptr_make_shared_from_uniq(t_cm_uniq_ptr *u, t_cm_dtor d) {
 	}
 	*(ret.meta) =
 	    (t_cm_fbox){.data = u->data, .dtor = u->dtor, .rc = 1, .wc = 0};
+	SPTRI_REFS_INIT(ret.meta, 1);
 	ret.data = ret.meta->data;
 	if (d) sptr_set_dtors(&ret, d);
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__SPTR_LOG_SUCCESS)
@@ -198,6 +201,7 @@ t_cm_weak_ptr sptr_make_weak_from_strong(t_cm_strong_ptr *s) {
 		return ((t_cm_weak_ptr)C_MINI__SPTR_DEFAULT_VAL);
 	}
 	sptri_wc_inc(s->meta);
+	SPTRI_REFS_INC(s->meta);
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__SPTR_LOG_SUCCESS)
 	return ((t_cm_weak_ptr){s->meta});
 }
@@ -214,6 +218,7 @@ t_cm_weak_ptr sptr_make_weak_from_weak(t_cm_weak_ptr *w) {
 		return ((t_cm_weak_ptr)C_MINI__SPTR_DEFAULT_VAL);
 	}
 	sptri_wc_inc(w->meta);
+	SPTRI_REFS_INC(w->meta);
 	CM_LOG(C_MINI__LEVEL_INFO, C_MINI__SPTR_LOG_SUCCESS)
 	return ((t_cm_weak_ptr){w->meta});
 }

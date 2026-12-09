@@ -1,4 +1,5 @@
 #include <assert.h>
+#include <stdlib.h>
 
 #include "sptr_tests.h"
 
@@ -6,6 +7,11 @@ static int  g_change_dtor_calls = 0;
 static void change_dummy_dtor(void *p) {
 	(void)p;
 	g_change_dtor_calls++;
+}
+static int  g_change_free_calls = 0;
+static void change_free_dtor(void *p) {
+	g_change_free_calls++;
+	free(p);
 }
 static void local_dtor(void *_) {
 	return;
@@ -73,9 +79,42 @@ static void test_sptr_strengthen_ok(void) {
 	assert(b1.rc == 3 && b1.wc == 2);
 }
 
+static void test_sptr_into_source_reuse(void) {
+	void     *data = (void *)0xDEAD;
+	t_cm_dtor dtor = local_dtor;
+
+	// weak source is zeroed and can be treated as empty afterwards
+	t_cm_fbox b0 = (t_cm_fbox){.data = data, .dtor = dtor, .rc = 1, .wc = 1};
+	t_cm_weak_ptr   w0 = (t_cm_weak_ptr){&b0};
+	t_cm_strong_ptr s0 = sptr_into_strong(&w0);
+
+	assert(!w0.meta);
+	assert(sptr_deletew(&w0) == false);
+	assert(s0.meta == &b0);
+	w0 = sptr_make_weak_from_strong(&s0);
+	assert(w0.meta == &b0);
+	assert(sptr_deletew(&w0) == true);
+	assert(sptr_delete(&s0) == true);
+	assert(b0.rc == 1 && b0.wc == 0);
+
+	// strong source is zeroed and can be treated as empty afterwards
+	t_cm_fbox b1 = (t_cm_fbox){.data = data, .dtor = dtor, .rc = 1, .wc = 1};
+	t_cm_strong_ptr s1 = (t_cm_strong_ptr){b1.data, &b1};
+	t_cm_weak_ptr   w1 = sptr_into_weak(&s1);
+
+	assert(!s1.data && !s1.meta);
+	assert(sptr_delete(&s1) == false);
+	assert(w1.meta == &b1);
+	assert(b1.rc == 0 && b1.wc == 2);
+	assert(!b1.data && !b1.dtor);
+	assert(sptr_deletew(&w1) == true);
+	assert(b1.wc == 1);
+}
+
 NO_COV void test_sptr_strengthen(void) {
 	test_sptr_strengthen_errors();
 	test_sptr_strengthen_ok();
+	test_sptr_into_source_reuse();
 }
 
 // weaken (sptr_into_weak)
@@ -208,9 +247,60 @@ static void test_sptr_transfer_o_ok(void) {
 	assert(!o_from.owner);
 }
 
+static void test_sptr_transfer_o_balance(void) {
+	int *data;
+
+	// delete the demoted (borrowed) handle first
+	data = malloc(sizeof(*data));
+	assert(data != NULL);
+	g_change_free_calls = 0;
+	{
+		t_cm_owned_ptr owner = sptr_make_owned_from_raw(data, change_free_dtor);
+		t_cm_owned_ptr borrowed = sptr_make_owned_from_owned(&owner, NULL);
+
+		assert(owner.owner == true && borrowed.owner == false);
+		assert(sptr_get_rc(&owner) == 1 && sptr_get_wc(&owner) == 1);
+
+		assert(sptr_transfer_ownership(&borrowed, &owner) == true);
+		assert(owner.owner == false && borrowed.owner == true);
+		assert(owner.meta == borrowed.meta);
+		// transferring ownership does not move reference counts
+		assert(sptr_get_rc(&borrowed) == 1 && sptr_get_wc(&borrowed) == 1);
+
+		assert(sptr_deleteo(&owner) == true);
+		assert(sptr_get_rc(&borrowed) == 1);
+		assert(sptr_get_wc(&borrowed) == 0);
+		assert(g_change_free_calls == 0);
+
+		assert(sptr_deleteo(&borrowed) == true);
+		assert(g_change_free_calls == 1);
+	}
+
+	// delete the promoted owner first: the box must stay alive for the borrower
+	data = malloc(sizeof(*data));
+	assert(data != NULL);
+	g_change_free_calls = 0;
+	{
+		t_cm_owned_ptr owner = sptr_make_owned_from_raw(data, change_free_dtor);
+		t_cm_owned_ptr borrowed = sptr_make_owned_from_owned(&owner, NULL);
+		t_cm_fbox     *meta     = borrowed.meta;
+
+		assert(sptr_transfer_ownership(&borrowed, &owner) == true);
+		assert(sptr_deleteo(&borrowed) == true);
+		assert(sptri_rc_get(meta) == 0);
+		assert(sptri_wc_get(meta) == 1);
+		assert(meta->data == NULL && meta->dtor == NULL);
+		assert(g_change_free_calls == 1);
+
+		assert(sptr_deleteo(&owner) == true);
+		assert(g_change_free_calls == 1);
+	}
+}
+
 NO_COV void test_sptr_transfer_o(void) {
 	test_sptr_transfer_o_errors();
 	test_sptr_transfer_o_ok();
+	test_sptr_transfer_o_balance();
 }
 
 // move_ownership (sptr_move_ownership)

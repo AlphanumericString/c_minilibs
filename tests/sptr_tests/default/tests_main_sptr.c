@@ -15,6 +15,11 @@ NO_COV int main(void) {
 	test_sptr_swap();
 
 	CM_LOG(C_MINI__LEVEL_ALWAYS, "", )
+	CM_LOG(C_MINI__LEVEL_ALWAYS, "Auto", )
+	CM_LOG(C_MINI__LEVEL_ALWAYS, "", )
+	test_sptr_auto_cleanup();
+
+	CM_LOG(C_MINI__LEVEL_ALWAYS, "", )
 	CM_LOG(C_MINI__LEVEL_ALWAYS, "Copy", )
 	CM_LOG(C_MINI__LEVEL_ALWAYS, "", )
 	test_sptr_copys();
@@ -128,6 +133,10 @@ NO_COV int main(void) {
 	CM_LOG(C_MINI__LEVEL_ALWAYS, "", )
 	test_sptr_threaded_refcount();
 	test_sptr_threaded_weak();
+	test_sptr_threaded_last_release();
+	test_sptr_threaded_release_race();
+	test_sptr_threaded_into_weak();
+	test_sptr_threaded_fbox();
 #endif
 
 	CM_LOG(C_MINI__LEVEL_ALWAYS, "All SPTR tests completed successfully.", )

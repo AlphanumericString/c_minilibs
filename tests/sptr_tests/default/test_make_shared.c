@@ -384,25 +384,30 @@ static void test_sptr_make_shared_from_uniq_error(void) {
 	t_cm_dtor dtor     = local_dtor;
 	t_cm_dtor not_dtor = other_dtor;
 
-	t_cm_uniq_ptr u0  = (t_cm_uniq_ptr){.data = data, .dtor = dtor};
-	t_cm_uniq_ptr u_n = (t_cm_uniq_ptr){.data = NULL, .dtor = dtor};
+	t_cm_uniq_ptr u0    = (t_cm_uniq_ptr){.data = data, .dtor = dtor};
+	t_cm_uniq_ptr u_n   = (t_cm_uniq_ptr){.data = NULL, .dtor = dtor};
+	t_cm_uniq_ptr u_emp = (t_cm_uniq_ptr)C_MINI__SPTR_DEFAULT_VAL;
 
 	t_cm_strong_ptr res[] = {
 	    sptr_make_shared_from_uniq(&u0, not_dtor),
 	    sptr_make_shared_from_uniq(NULL, NULL),
 	    sptr_make_shared_from_uniq(NULL, dtor),
 	    sptr_make_shared_from_uniq(&u_n, NULL),
+	    sptr_make_shared_from_uniq(&u_emp, NULL),
 	    (t_cm_strong_ptr){0},
 	};
 
 	alloc_set_call_limit(0);
-	res[4] = sptr_make_shared_from_uniq(&u0, dtor);
+	res[5] = sptr_make_shared_from_uniq(&u0, dtor);
 	alloc_set_call_limit(ALLOC_DFT_LIMIT);
 	assert(!res[0].data && !res[0].meta);
 	assert(!res[1].data && !res[1].meta);
 	assert(!res[2].data && !res[2].meta);
 	assert(!res[3].data && !res[3].meta);
 	assert(!res[4].data && !res[4].meta);
+	assert(!res[5].data && !res[5].meta);
+	// an empty source stays empty
+	assert(!u_emp.data && !u_emp.dtor);
 }
 static void test_sptr_make_shared_from_uniq_ok(void) {
 	void     *data = (void *)0xDEAD;
